@@ -3,7 +3,7 @@
 // Map engine + web fonts: cache first (their URLs carry a version, so they never change).
 // Map tiles: cache first in their own capped cache, so every area you've seen (and every route
 // you've started, which app.js downloads on START) draws with no data. Search and routing are never cached.
-const CACHE = 'vimap-v72';
+const CACHE = 'vimap-v73';
 const LIBS = 'wrapt-libs-v1', TILES = 'wrapt-tiles-v1', TILE_CAP = 4000;
 const KEEP = [CACHE, LIBS, TILES];
 const SHELL = ['./', 'index.html', 'style.css', 'mapstyle.js', 'app.js', 'gta.js', 'places.js', 'voice.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'fonts/AG-Transport-Heavy.ttf', 'fonts/Jersey10-Regular.ttf'];
