@@ -13,6 +13,7 @@ import { readFile, readdir, mkdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -318,7 +319,7 @@ async function checkStopsPlus(browser, origin) {
     const routes = lastQ.alternates ? [one(60, 'Lane'), one(90, 'Main')] : [one(60, 'Lane')];
     return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ code: 'Ok', routes }) });
   });
-  await ctx.route(/api\.tomtom\.com/, route => { tomtom++; return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ incidents: [
+  await ctx.route(/api\.tomtom\.com\/traffic\/services/, route => { tomtom++; return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ incidents: [
     { type: 'Feature', geometry: { type: 'LineString', coordinates: [[-3.420, 53.3365], [-3.417, 53.3366], [-3.414, 53.3367]] }, properties: { iconCategory: 8, events: [{ description: 'Closed' }], from: 'Sandy Lane', to: 'Bridge Road' } },
     { type: 'Feature', geometry: { type: 'Point', coordinates: [-3.41, 53.33] }, properties: { iconCategory: 6 } }] }) }); });
   const page = await ctx.newPage();
@@ -846,6 +847,76 @@ async function checkMobileCams(browser, origin) {
   return problems;
 }
 
+// Live traffic is optional: with no TomTom key nothing is asked for and Map Details doesn't offer it.
+// With one, slow roads are drawn over the route in every style, it can be switched off, and a refused
+// key or a spent monthly allowance stops the requests and says why. Mocked only.
+async function checkTraffic(browser, origin) {
+  const problems = [];
+  // geojson-vt and vt-pbf come with maplibre-gl
+  const require = createRequire(import.meta.url), gvt = require('geojson-vt'), vtpbf = require('vt-pbf');
+  const road = (lat, tags) => ({ type: 'Feature', properties: { left_hand_traffic: true, ...tags }, geometry: { type: 'LineString', coordinates: [[-3.45, lat], [-3.36, lat]] } });
+  const index = (gvt.default || gvt)({ type: 'FeatureCollection', features: [road(53.3366, { relative_speed: 0.2, part_of_two_way_road: true }), road(53.3376, { relative_speed: 0.95 }), road(53.3356, { road_closure: true })] }, { maxZoom: 14, indexMaxZoom: 0, extent: 4096 });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: 'block', locale: 'en-GB', timezoneId: 'Europe/London' });
+  await mockNetwork(ctx, origin, new Set());
+  await ctx.addInitScript(() => { try { if (!localStorage.getItem('vimap.view.v1')) { localStorage.setItem('vimap.family.v1', '"standard"'); localStorage.setItem('vimap.view.v1', JSON.stringify({ c: [-3.4074, 53.3366], z: 14 })); } } catch {} });
+  const asked = []; let status = 200, refuseTags = true;
+  await ctx.route(/api\.tomtom\.com\/maps\/orbis\/traffic\/flow/, route => {
+    const u = new URL(route.request().url()); asked.push(u);
+    const head = { 'access-control-allow-origin': '*' };
+    if (status !== 200) return route.fulfill({ status, headers: head, body: '{}' });
+    if (refuseTags && u.searchParams.has('attributes')) return route.fulfill({ status: 400, headers: head, body: '{}' });
+    const [z, x, y] = u.pathname.split('/').slice(-3).map(Number), t = index.getTile(z, x, y);
+    return route.fulfill({ contentType: 'application/vnd.mapbox-vector-tile', headers: head, body: t ? Buffer.from(vtpbf.fromGeojsonVt({ 'Traffic flow': t }, { version: 2 })) : Buffer.alloc(0) });
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => problems.push(`JS error: ${e.message}`));
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) problems.push(`console error: ${m.text().split('\n')[0]}`); });
+  const ready = () => page.waitForFunction(() => !!window.viPlace && !!window.__vimap?.map?.getLayer('x-cams'), null, { timeout: 20000 });
+  const setKey = async k => { await page.evaluate(() => window.viSettings()); await page.waitForTimeout(400); await page.fill('#setTKey', k); await page.press('#setTKey', 'Tab'); await page.click('#setClose'); await page.waitForTimeout(400); };
+  const drawn = () => page.evaluate(() => { const m = window.__vimap.map, n = l => m.getLayer(l) ? m.queryRenderedFeatures({ layers: [l] }).length : -1; return { slow: n('x-traffic-slow'), clear: n('x-traffic-clear'), shut: n('x-traffic-shut') }; });
+  // open Map Details, do something there, close it (with time for the sheet to slide)
+  const inDetails = async fn => { await page.click('#detailsBtn'); await page.waitForTimeout(400); const v = await page.evaluate(fn); await page.click('#detClose'); await page.waitForTimeout(400); return v; };
+  const tileShown = () => inDetails(() => document.querySelector('[data-k="traffic"]').offsetWidth > 0);
+  const flip = () => inDetails(() => document.querySelector('[data-k="traffic"]').click());
+  await page.goto(origin + '/index.html', { waitUntil: 'load' }); await ready(); await page.waitForTimeout(500);
+  if (asked.length || await page.evaluate(() => !!window.__vimap.map.getSource('x-traffic'))) problems.push('traffic loaded without a key');
+  if (await tileShown()) problems.push('Live Traffic offered in Map Details without a key');
+  await setKey('test-key'); await page.waitForTimeout(1200);
+  if (!asked.length || asked.some(u => u.searchParams.get('key') !== 'test-key' || u.searchParams.get('apiVersion') !== '2')) problems.push('traffic tiles not asked for properly with a key set');
+  let d = await drawn();
+  if (d.slow < 1 || d.clear < 1 || d.shut < 1) problems.push(`traffic not drawn (${JSON.stringify(d)})`);
+  if (!await tileShown()) problems.push('Live Traffic missing from Map Details with a key set');
+  if (await page.evaluate(() => window.viTraffic.usage()) !== asked.length) problems.push('monthly traffic count does not match the requests made');
+  for (const [fam, mode] of [['uk', null], ['gta6', 'night'], ['pixel', 'day']]) {
+    await page.evaluate(([f, m]) => { localStorage.setItem('vimap.family.v1', JSON.stringify(f)); if (m) localStorage.setItem('vimap.modes.v1', JSON.stringify({ [f]: m })); }, [fam, mode]);
+    await page.reload({ waitUntil: 'load' }); await ready(); await page.waitForTimeout(1000);
+    d = await drawn(); if (d.slow < 1 || d.shut < 1) problems.push(`${fam}: traffic not drawn (${JSON.stringify(d)})`);
+  }
+  // changing the map style without a reload keeps the traffic
+  for (const b of ['styleBtn', 'pkNext', 'pkGo']) { await page.click('#' + b); await page.waitForTimeout(600); }
+  await page.waitForTimeout(1500); d = await drawn();
+  if (d.slow < 1) problems.push(`traffic lost when the map style changed (${JSON.stringify(d)})`);
+  const order = await page.evaluate(() => { const l = window.__vimap.map.getStyle().layers.map(x => x.id); return l.indexOf('x-traffic-clear') < l.indexOf('route-line') && l.indexOf('route-line') < l.indexOf('x-traffic-slow') && l.indexOf('x-traffic-slow') < l.indexOf('turn-case'); });
+  if (!order) problems.push('slow traffic should be drawn over the route and under the turn arrows');
+  await page.evaluate(() => { const v = window.__vimap; v.S.navActive = true; window.viNavChange(); }); await page.waitForTimeout(300); d = await drawn();
+  if (d.clear > 0 || d.slow < 1) problems.push(`while driving only slow roads should be coloured (${JSON.stringify(d)})`);
+  await page.evaluate(() => { const v = window.__vimap; v.S.navActive = false; window.viNavChange(); });
+  await flip();
+  if (await page.evaluate(() => !!window.__vimap.map.getSource('x-traffic'))) problems.push('switching Live Traffic off left it on the map');
+  await flip();
+  // refused key: says so and stops asking
+  status = 403; await setKey('bad-key'); await page.waitForTimeout(1000);
+  if (!/did not accept/.test(await page.textContent('#trafficKey'))) problems.push('no message when TomTom refuses the key');
+  let n = asked.length; await page.evaluate(() => window.__vimap.map.jumpTo({ center: [-3.2, 53.3] })); await page.waitForTimeout(800);
+  if (asked.length !== n) problems.push('kept asking TomTom after the key was refused');
+  // allowance spent: stops before the free limit
+  status = 200; await page.evaluate(() => localStorage.setItem('vimap.ttflow.v1', JSON.stringify({ m: new Date().toISOString().slice(0, 7), n: window.viTraffic.CAP })));
+  n = asked.length; await setKey('test-key-2'); await page.waitForTimeout(800);
+  if (asked.length !== n || !/allowance/.test(await page.textContent('#trafficKey'))) problems.push('did not stop at the monthly traffic limit');
+  await ctx.close();
+  return problems;
+}
+
 async function checkFonts() {
   const problems = [];
   const dir = path.join(ROOT, 'fonts');
@@ -881,6 +952,9 @@ if (!LIVE) {
   let s2; try { s2 = await checkStopsPlus(browser, origin); } catch (e) { s2 = [`test crashed: ${e.message.split('\n')[0]}`]; }
   console.log(s2.length ? `FAIL  stops: choices, order, closures\n      ${s2.join('\n      ')}` : 'ok    stops: choices, order, closures (route choices with stops, reorder, best order, TomTom closures avoided)');
   failed += s2.length ? 1 : 0;
+  let tf; try { tf = await checkTraffic(browser, origin); } catch (e) { tf = [`test crashed: ${e.message.split('\n')[0]}`]; }
+  console.log(tf.length ? `FAIL  live traffic\n      ${tf.join('\n      ')}` : 'ok    live traffic (nothing without a key, drawn in every style, stops on a refused key or the monthly limit)');
+  failed += tf.length ? 1 : 0;
   let mr; try { mr = await checkMainRoads(browser, origin); } catch (e) { mr = [`test crashed: ${e.message.split('\n')[0]}`]; }
   console.log(mr.length ? `FAIL  main roads\n      ${mr.join('\n      ')}` : 'ok    main roads (default route sticks to A/B roads)');
   failed += mr.length ? 1 : 0;

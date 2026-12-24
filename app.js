@@ -322,7 +322,8 @@ function setTheme(id) {
   S.theme = t.id;
   document.body.dataset.ui = t.ui; document.body.dataset.mode = t.mode || 'light';
   // drop icons drawn for the previous style so they're redrawn in the new one
-  for (const m of [map, mini]) for (const id of m.listImages()) if (/^(poi|shield)-/.test(id)) { try { m.removeImage(id); } catch {} }
+  // (a style that's still loading has none yet, and listImages would throw)
+  for (const m of [map, mini]) { let ids = []; try { ids = m.listImages(); } catch {} for (const id of ids) if (/^(poi|shield)-/.test(id)) { try { m.removeImage(id); } catch {} } }
   map.setStyle(makeViStyle(t, false), { diff: false }); mini.setStyle(makeViStyle(t, true), { diff: false });
   refreshPlayer();
   renderStops();
@@ -331,7 +332,7 @@ function setTheme(id) {
   paintModeSegs();
 }
 // re-check Auto every minute (sunset/sunrise) and when the device switches dark mode
-function applyAuto() { if (!document.body.classList.contains('picking')) setTheme(resolveTheme()); }
+function applyAuto() { const t = resolveTheme(); if (t !== S.theme && !document.body.classList.contains('picking')) setTheme(t); }   // same style: leave it, even if tiles are still loading
 setInterval(applyAuto, 60000);
 darkMQ.addEventListener?.('change', applyAuto);
 

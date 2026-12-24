@@ -14,11 +14,12 @@ Owner: Griffin (Prestatyn, North Wales). Drives for Domino's, so phone navigatio
 - Griffin dislikes em dashes in UI text. Keep copy plain and British English.
 
 ## Files
-- `index.html` - markup. Scripts load in order: maplibre (unpkg 4.7.1), pmtiles, `mapstyle.js`, `app.js`, `gta.js`, `places.js`, `voice.js`. Bump the `?v=` numbers on every release.
+- `index.html` - markup. Scripts load in order: maplibre (unpkg 4.7.1), pmtiles, `mapstyle.js`, `app.js`, `gta.js`, `traffic.js`, `places.js`, `voice.js`. Bump the `?v=` numbers on every release.
 - `mapstyle.js` - themes (`THEMES`), `makeStyle()`, POI icon glyphs (`GLYPH`, `BY_SUB`, `BY_CLASS`, `TINT`), Overture buildings source.
 - `app.js` - core: location, follow camera, routing (driving: FOSSGIS Valhalla in OSRM format, falls back to OSRM; cycle/walk: FOSSGIS OSRM; alternatives in preview), search (Photon + postcodes.io + Nominatim house names), PC directions panel, blips, picker. Debug handle: `window.__vimap`.
 - `gta.js` - Web Audio sounds, crosshair cursor, phone selection card, place clicks.
 - `places.js` - place cards (OSM via Nominatim/Overpass, optional Google Places), Map Details, Settings, speed cameras + alerts, voice search, phone search sheet (Home/Work/Saved/Nearby), app-feel bits.
+- `traffic.js` - optional live traffic layer (TomTom key from Settings). Tiles go through a `wtraffic://` MapLibre protocol that counts, caps, caches and refreshes them; `places.js` calls `viTraffic.set()` from `applyDetails()`. Colours per style in `COL`.
 - `voice.js` - spoken turn-by-turn (browser speech synthesis), per-style voice settings (`STYLE`), mute button while driving, `window.viSay`/`window.viVoice` for places.js.
 - `style.css` - all styling. Theme tokens on `body[data-ui=std|uk|gta][data-mode=light|dark]`; `body.pc` / `body.phone` for layout.
 - `sw.js` - service worker. App files network-first; map engine (unpkg) + web fonts cache-first; OpenFreeMap tiles cache-first in a capped cache (`wrapt-tiles-v1`) so seen areas work offline. Bump `CACHE` name (`vimap-vNN`) on every release. Offline handling lives in app.js (`setOffline`, `probe`, `corridor` downloads tiles + speed limits along the route on START).
@@ -33,6 +34,7 @@ Owner: Griffin (Prestatyn, North Wales). Drives for Domino's, so phone navigatio
 - 3D buildings: Overture Maps PMTiles (release from `https://stac.overturemaps.org/catalog.json`), falls back to OSM buildings.
 - Routing: driving uses `valhalla1.openstreetmap.de/route` (`format: 'osrm'`, `carRoute()` in app.js joins its split roundabout steps; data rebuilt daily, finds main-road alternatives OSRM misses). Cycle/walk and the driving fallback use `routing.openstreetmap.de/routed-car|routed-bike|routed-foot` (data about every 2 days). OSRM and Valhalla both obey access=destination/private. With stops, each leg is asked separately with alternatives and joined (`joinLegs`); "Best order" uses Valhalla `optimized_route`.
 - Road closures (optional): TomTom Traffic Incidents (`api.tomtom.com/traffic/services/5/incidentDetails`, road closed only) with a free key pasted in Settings; sent to Valhalla as `exclude_locations`, drawn red/white on the map, cached 10 min per area, capped at 2,400 lookups a month (free tier 2,500). No free live closure feed covers Wales.
+- Live traffic (optional): TomTom Orbis vector flow tiles v2 (`api.tomtom.com/maps/orbis/traffic/flow/vector/tile`, layer `Traffic flow`), same key as closures. Free tier 200,000 tiles a month per key, no card; the app stops at 90,000 per device. No key: no requests and no Live Traffic tile in Map Details.
 - Search: Photon (komoot), postcodes.io, Nominatim (max 1 request/second, only for house-name lookups and place details).
 - Overpass: several mirrors in `OVERPASS` (app.js); some are often down, the app remembers the last one that worked.
 - Mobile speed camera sites: GoSafe (Wales) camera map. No English partnerships yet.
