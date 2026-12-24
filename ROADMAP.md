@@ -29,7 +29,11 @@ PC:
 - Rotation feels calm
 
 ## Later
-- Possible mobile cameras outside Wales: each English and Scottish safety camera partnership publishes its own site list in its own format, so add them one at a time (Cheshire first, nearest to Prestatyn), each with a fetcher in the weekly cams workflow
+- Possible mobile cameras outside Wales: the Scotland fetcher is written (Police Scotland gives a position for every site) but has only been tested on made-up pages, so check its first real run of the cams workflow. Checked December 2026, none of these can be added as they are:
+  - No mobile site list found: Cheshire (fixed cameras only), West Mercia incl. Shropshire (fixed only), Lancashire, Staffordshire, Lincolnshire
+  - Road names only, no positions, so a site could be miles out: Merseyside (90 sites), West Yorkshire, Avon and Somerset, Gloucestershire, Devon and Cornwall, Dorset, North Yorkshire, Northern Ireland
+  - Greater Manchester: open data, but from 2014
+  - Worth another look: West Midlands (names a side road for many sites, so junctions could be looked up), Kent (has a map, positions not confirmed), Ireland (Garda zones as a KMZ file, stretches of road rather than points)
 - Live traffic layer (needs a paid traffic feed, e.g. TomTom or HERE)
 - Android Auto and Apple CarPlay (native app + Google/Apple navigation approval)
 - More map styles: countries (France, USA, Germany) and more game-inspired styles

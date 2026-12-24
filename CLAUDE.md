@@ -24,7 +24,7 @@ Owner: Griffin (Prestatyn, North Wales). Drives for Domino's, so phone navigatio
 - `sw.js` - service worker. App files network-first; map engine (unpkg) + web fonts cache-first; OpenFreeMap tiles cache-first in a capped cache (`wrapt-tiles-v1`) so seen areas work offline. Bump `CACHE` name (`vimap-vNN`) on every release. Offline handling lives in app.js (`setOffline`, `probe`, `corridor` downloads tiles + speed limits along the route on START).
 - `fonts/` - hand-made SDF glyph PBFs (all 256 ranges must exist or MapLibre drops whole tiles). Generator: `tools/glyphs.py <font.ttf> "<Stack Name>" [raise]` (Jersey 10 was made with raise 3 so it centres in shields; needs freetype-py, numpy, scipy).
 - `cams-gb.json` - all GB/Ireland speed cameras, refreshed weekly by `.github/workflows/cams.yml` (`tools/fetch_cams.py`).
-- `mobile-cams.json` - GoSafe mobile camera sites in Wales (`[lon, lat, limit, name, county]`), refreshed by the same workflow weekly and on the 1st (`tools/fetch_mobile_cams.py`, reads the `pois` list on gosafe.org/camera-map). Used by the opt-in "Possible mobile cameras" setting (off by default, phone only): warning banner names the site, and the sites are drawn on the map (layer `x-mobcams`, van icon `poi-mobile_camera-`, shown with Speed Cameras on in Map Details).
+- `mobile-cams.json` - mobile camera sites (`p`: `[lon, lat, limit, name, council, area]`; `areas`: source, date and count for each area), refreshed by the same workflow weekly and on the 1st. `tools/fetch_mobile_cams.py` has one function per area in `SOURCES`: Wales (the `pois` list on gosafe.org/camera-map) and Scotland (a page per site on safetycameras.gov.scot). An area that fails keeps its old sites. Only add lists that give a position for every site; ROADMAP.md says which partnerships were checked. Settings names the areas in the file. Used by the opt-in "Possible mobile cameras" setting (off by default, phone only): warning banner names the site, and the sites are drawn on the map (layer `x-mobcams`, van icon `poi-mobile_camera-`, shown with Speed Cameras on in Map Details).
 - `ROADMAP.md` - planned work.
 - `tests/` - Playwright smoke test (own `package.json`; `node_modules/` and `out/` are gitignored).
 
@@ -35,7 +35,7 @@ Owner: Griffin (Prestatyn, North Wales). Drives for Domino's, so phone navigatio
 - Road closures (optional): TomTom Traffic Incidents (`api.tomtom.com/traffic/services/5/incidentDetails`, road closed only) with a free key pasted in Settings; sent to Valhalla as `exclude_locations`, drawn red/white on the map, cached 10 min per area, capped at 2,400 lookups a month (free tier 2,500). No free live closure feed covers Wales.
 - Search: Photon (komoot), postcodes.io, Nominatim (max 1 request/second, only for house-name lookups and place details).
 - Overpass: several mirrors in `OVERPASS` (app.js); some are often down, the app remembers the last one that worked.
-- Mobile speed camera sites: GoSafe (Wales) camera map. No English partnerships yet.
+- Mobile speed camera sites: GoSafe (Wales) camera map, Police Scotland Safety Cameras. No English partnerships yet.
 - Google Places (optional, paid beyond free tier): user pastes a key in Settings; capped per day.
 
 ## Testing
