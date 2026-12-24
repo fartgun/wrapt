@@ -24,7 +24,7 @@ const STYLE = {
   gta: { rate: 1.08, pitch: 0.85, start: d => `Route set to ${d}. Let's go.`, arrive: d => `Destination reached. ${d}.` },
   px: { rate: 1.02, pitch: 1.1, start: d => `New quest. Head to ${d}.`, arrive: d => `Quest complete. You have reached ${d}.` }
 };
-const look = () => STYLE[V.T().ui] || STYLE.std;
+const look = () => STYLE[V.T().ui] || window.VI_SKINS?.[V.T().ui]?.voice || STYLE.std;
 
 function say(text, urgent) {
   if (!synth || !cfg.on || !text) return;

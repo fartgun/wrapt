@@ -63,7 +63,8 @@ const PX = {
 window.viFx = name => {
   if (!soundOn || !isGta() || !FX[name]) return;
   if (!audio() || ac.state !== 'running') return;
-  try { (isPx() ? PX : FX)[name](); } catch {}
+  const own = window.VI_SKINS?.[V.T().ui]?.fx?.({ tone, burst, note });
+  try { (own || (isPx() ? PX : FX))[name](); } catch {}
 };
 function paintSoundBtn() { $('soundBtn').textContent = 'Map sounds: ' + (soundOn ? 'on' : 'off'); $('soundBtn').hidden = !isGta(); }
 $('soundBtn').addEventListener('click', () => {
