@@ -33,11 +33,11 @@ PC:
 - Live traffic layer (needs a paid traffic feed, e.g. TomTom or HERE)
 - Android Auto and Apple CarPlay (native app + Google/Apple navigation approval)
 - More map styles: countries (France, USA, Germany) and more game-inspired styles
-- Lane guidance at junctions and roundabouts
 - Better hard-address lookup (paid UK address data, like PostTag uses)
 - Optional: rename the GitHub repo to `wrapt` (Griffin does this in GitHub Settings; Pages URL becomes fartgun.github.io/wrapt/)
 
 ## Done
+- Lane guidance: a row of lane arrows under the turn card while driving, in every style (Settings switch, on by default). Lanes come from OpenStreetMap, so it only shows where they're mapped: good around Chester, Queensferry and Llandudno Junction, none yet in Rhyl, Rhuddlan, St Asaph, Bodelwyddan or Abergele. Says nothing when it can't be sure which lane is right. Needs a real drive check (Queensferry, or the A483 roundabouts in Chester).
 - Stops: changing destination keeps your stops (X still clears them); right-click / long press with a route set offers Add stop here and Change destination. Fixed the stop search list (squashed distance text, see-through in GTA VI).
 - Losing signal: pressing START downloads the map and speed limits (with traffic lights) along the whole route. The app itself, the map engine and every map area you've seen are saved on the phone, so it opens and draws with no data. With no signal a "No signal" banner shows, reroutes wait instead of failing every few seconds, and happen the moment signal is back. Needs a real drive check (try airplane mode mid-route).
 - Possible mobile camera warnings (Settings, off by default): amber banner, single beep and spoken warning near GoSafe mobile camera van sites in Wales. Site list refreshed weekly and on the 1st by the cams workflow. Needs a real drive check (A548 Prestatyn Road, A547 Rhuddlan).

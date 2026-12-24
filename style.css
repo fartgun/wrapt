@@ -919,3 +919,27 @@ body[data-ui=gta] #netBanner{font-size:20px;letter-spacing:.03em;border-radius:4
 body[data-ui=gta] #netBanner svg{color:#ff6b6b}
 body[data-ui=px] #netBanner{border-radius:3px;font-size:20px;box-shadow:0 0 0 2px #fff,0 0 0 4px #0c0e24,4px 5px 0 3px rgba(0,0,0,.3);border:0}
 body[data-ui=px] #netBanner svg{color:#ff5a5a}
+
+/* lane guidance (lanes.js): a row of road arrows under the turn card. Colours follow the card
+   (currentColor), so a new map style works without its own rules; styles only add their own touch. */
+#navLanes{flex:1 0 100%;display:flex;align-items:center;gap:12px;padding-top:8px;border-top:1.5px solid color-mix(in srgb,currentColor 28%,transparent)}
+#navLanes[hidden]{display:none}
+body.hasLanes #nav{flex-wrap:wrap;row-gap:10px}
+body.hasLanes #navText{flex:1 1 0}
+#navLanes .lns{display:flex;flex:0 1 auto}
+#navLanes .ln{flex:0 1 58px;display:grid;place-items:center;padding:1px 6px;border-left:2px dashed color-mix(in srgb,currentColor 45%,transparent)}
+#navLanes .ln:first-child{border-left:0}
+#navLanes svg{width:42px;height:50px;max-width:100%;overflow:visible}
+#navLanes path{fill:none;stroke:currentColor;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+#navLanes .off{opacity:.36}
+#navLanes .ln.ok .on path{stroke:var(--lane,currentColor);stroke-width:4.6}
+#navLanes small{font:17px/1.15 var(--font);opacity:.9}
+body[data-ui=std] #navLanes small{font:500 15px/1.2 Inter,sans-serif}
+body[data-ui=uk] #navLanes path{stroke-linecap:butt;stroke-linejoin:miter}
+body[data-ui=gta] #navLanes{--lane:var(--accent)}
+body[data-ui=gta] #navLanes small{font-size:21px;letter-spacing:.02em}
+body[data-ui=px] #navLanes{--lane:var(--accent)}
+body[data-ui=px] #navLanes path{stroke-linecap:square;stroke-linejoin:miter;shape-rendering:crispEdges}
+body[data-ui=px] #navLanes small{font-size:20px}
+body.phone.hasLanes #toast{top:calc(var(--nav-b,180px) + 20px)}
+body.phone.hasLanes #camAlert{top:calc(var(--nav-b,180px) + 14px)}

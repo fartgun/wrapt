@@ -780,6 +780,76 @@ async function checkGuides(browser, origin) {
   return problems;
 }
 
+// Lane guidance: the router's lanes at a junction, OpenStreetMap's lanes at a roundabout (the router
+// leaves those out), nothing when it can't be sure or the setting is off. Mocked only.
+async function checkLanes(browser, origin) {
+  const problems = [];
+  const A = [-3.4160, 53.3330], J = [-3.4080, 53.3330], R1 = [-3.4080, 53.3290], R2 = [-3.40765, 53.3288], E = [-3.4000, 53.3288];
+  const seg = (a, b) => Array.from({ length: 11 }, (_, i) => [a[0] + (b[0] - a[0]) * i / 10, a[1] + (b[1] - a[1]) * i / 10]);
+  const step = (type, modifier, loc, g, name, extra = {}, intersections = []) => ({ name, ref: 'A548', distance: 400, duration: 40, intersections,
+    maneuver: { type, modifier, location: loc, ...extra }, geometry: { type: 'LineString', coordinates: g } });
+  const lane = (valid, use, ...indications) => ({ indications, valid, active: valid, ...(use ? { valid_indication: use } : {}) });
+  const body = JSON.stringify({ code: 'Ok', routes: [{ duration: 160, distance: 1500, geometry: { type: 'LineString', coordinates: [...seg(A, J), ...seg(J, R1).slice(1), R2, ...seg(R2, E).slice(1)] },
+    legs: [{ duration: 160, distance: 1500, steps: [step('depart', 'straight', A, seg(A, J), 'Ffordd Las'),
+      step('turn', 'right', J, seg(J, R1), 'Tynewydd Road', { bearing_before: 90, bearing_after: 180 }, [{ location: J, lanes: [lane(false, '', 'left'), lane(false, '', 'straight'), lane(true, 'right', 'straight', 'right')] }]),
+      step('roundabout', 'slight left', R1, [R1, R2], 'Coast Road', { exit: 1, bearing_before: 180, bearing_after: 150 }, [{ location: R1 }]),
+      step('exit roundabout', 'slight left', R2, seg(R2, E), 'Coast Road', { bearing_after: 90 }, [{ location: R2 }]),
+      step('arrive', 'straight', E, [E, E], '')] }] }] });
+  let turnLanes = 'left|through;right';
+  for (const [family, mode, ui] of [['standard', 'light', 'std'], ['uk', null, 'uk'], ['gta6', 'day', 'gta'], ['pixel', 'night', 'px']]) {
+    turnLanes = 'left|through;right';
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'en-GB', timezoneId: 'Europe/London',
+      geolocation: { latitude: A[1], longitude: A[0] }, permissions: ['geolocation'] });
+    await mockNetwork(ctx, origin, new Set());
+    await ctx.addInitScript(([f, m]) => { try { localStorage.setItem('vimap.family.v1', JSON.stringify(f)); if (m) localStorage.setItem('vimap.modes.v1', JSON.stringify({ [f]: m })); } catch {} }, [family, mode]);
+    await ctx.route(/(routing|valhalla1)\.openstreetmap\.de/, route => route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body }));
+    await ctx.route(/overpass|kumi\.systems|private\.coffee|maps\.mail\.ru/, route => route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({ elements: [{ type: 'way', id: 5, tags: { highway: 'primary', oneway: 'yes', 'turn:lanes': turnLanes }, geometry: [J, R1].map(([lon, lat]) => ({ lat, lon })) }] }) }));
+    const page = await ctx.newPage();
+    page.on('pageerror', e => problems.push(`${ui}: JS error: ${e.message}`));
+    const start = async () => {
+      await page.goto(origin + '/index.html', { waitUntil: 'load' });
+      await page.waitForFunction(() => !!window.__vimap?.S.pos && !!window.viLanes, null, { timeout: 20000 });
+      await page.evaluate(async end => { await window.__vimap.setDest(end, 'Test end'); window.__vimap.startNav(); }, E);
+      await page.waitForFunction(() => [...window.__vimap.limTiles.values()].some(t => t.ways?.length), null, { timeout: 8000 }).catch(() => problems.push(`${ui}: roads along the route not downloaded`));
+    };
+    const at = (a, b, f) => page.evaluate(p => {
+      window.__vimap.onPos({ coords: { latitude: p[1], longitude: p[0], accuracy: 5, speed: 13, heading: null } });
+      const box = document.getElementById('navLanes'), nav = document.getElementById('nav').getBoundingClientRect(), r = box.getBoundingClientRect();
+      return { lanes: box.hidden ? '' : [...box.querySelectorAll('.ln')].map(l => l.classList.contains('ok') ? '1' : '0').join(''), fits: box.hidden || (r.right <= nav.right + 1 && r.bottom <= nav.bottom + 1 && nav.right <= innerWidth),
+        text: box.querySelector('.lns')?.getAttribute('aria-label'), navB: nav.bottom, toast: document.getElementById('toast').offsetTop };
+    }, [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+    await start();
+    let s = await at(A, J, .1);
+    if (s.lanes) problems.push(`${ui}: lanes shown 480 m before the turn (too early)`);
+    s = await at(A, J, .75);
+    if (s.lanes !== '001' || s.text !== 'Use the right lane') problems.push(`${ui}: before the right turn the lanes read "${s.lanes}" (${s.text}), expected only the right one`);
+    if (!s.fits) problems.push(`${ui}: lanes stick out of the turn card`);
+    await page.waitForTimeout(600);
+    s = await at(A, J, .75);
+    if (s.toast < s.navB) problems.push(`${ui}: messages overlap the turn card when lanes show`);
+    await page.screenshot({ path: path.join(OUT, `lanes-${ui}.png`) });
+    s = await at(J, R1, .7);
+    if (s.lanes !== '10') problems.push(`${ui}: before the roundabout (first exit, left) the lanes read "${s.lanes}", expected the left one`);
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: path.join(OUT, `lanes-${ui}-roundabout.png`) });
+    s = await at(R2, E, .3);
+    if (s.lanes) problems.push(`${ui}: lanes still showing after the roundabout`);
+    if (ui === 'std') {
+      turnLanes = 'through|right';   // no lane marked for going left: say nothing
+      await start(); s = await at(J, R1, .7);
+      if (s.lanes) problems.push(`lanes "${s.lanes}" shown at a roundabout with no lane marked for our exit`);
+      s = await at(A, J, .75);
+      if (!s.lanes) problems.push('lanes missing before testing the setting');
+      await page.evaluate(() => { const el = document.getElementById('setLaneGuide'); el.checked = false; el.dispatchEvent(new Event('change')); });
+      s = await at(A, J, .8);
+      if (s.lanes) problems.push('lanes still shown with Lane guidance off in Settings');
+    }
+    await ctx.close();
+  }
+  return problems;
+}
+
 // Navigating, Google style: waiting at the lights to turn, the view leans a little toward the
 // turn and zooms in; it never swings round the full way. Mocked only.
 async function checkTurnCamera(browser, origin) {
@@ -911,6 +981,9 @@ if (!LIVE) {
   let gd; try { gd = await checkGuides(browser, origin); } catch (e) { gd = [`test crashed: ${e.message.split('\n')[0]}`]; }
   console.log(gd.length ? `FAIL  turn arrows + road bubbles\n      ${gd.join('\n      ')}` : 'ok    turn arrows + road bubbles (arrow on the road, next roads named, traffic lights shown)');
   failed += gd.length ? 1 : 0;
+  let ln; try { ln = await checkLanes(browser, origin); } catch (e) { ln = [`test crashed: ${e.message.split('\n')[0]}`]; }
+  console.log(ln.length ? `FAIL  lane guidance\n      ${ln.join('\n      ')}` : 'ok    lane guidance (right lane at junctions and roundabouts, quiet when unsure or switched off)');
+  failed += ln.length ? 1 : 0;
 }
 for (const dev of DEVICES) for (const style of STYLES) {
   let r;
