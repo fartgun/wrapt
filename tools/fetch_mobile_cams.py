@@ -54,13 +54,19 @@ def scot_links(page, base=SCOT):
     return out
 
 
-def scot_sitemap():
-    try:
-        page = get(SITE + '/sitemap.xml')
-        for sub in re.findall(r'<loc>\s*([^<\s]+\.xml)\s*</loc>', page): page += get(sub)
-    except OSError as e:
-        print(f'  Scotland: no sitemap ({e})'); return set()
-    return scot_links(page)
+# The front page draws its map with a script, so it links to nothing. The council pages below it do list their sites.
+UNITS = ('north', 'east', 'west')
+COUNCILS = """aberdeen aberdeen-city aberdeenshire angus argyll-and-bute city-of-edinburgh clackmannanshire dumfries-and-galloway dundee
+dundee-city east-ayrshire east-dunbartonshire east-lothian east-renfrewshire edinburgh falkirk fife glasgow glasgow-city highland inverclyde
+midlothian moray na-h-eileanan-siar north-ayrshire north-lanarkshire orkney-islands perth-and-kinross renfrewshire scottish-borders
+shetland-islands south-ayrshire south-lanarkshire stirling west-dunbartonshire west-lothian""".split()
+
+
+def scot_try(path):   # a page that may not exist
+    try: return get(SCOT + path + '/')
+    except urllib.error.HTTPError as e:
+        if e.code in (404, 410): return ''
+        raise
 
 
 def scot_site(page):
@@ -87,19 +93,20 @@ def allowed(url):
 
 def scotland():
     if not allowed(SCOT): raise ValueError('robots.txt asks us not to read the site pages')
-    seen, level, pages = scot_sitemap(), {''}, {}
-    print(f'  Scotland: {len(seen)} pages in the sitemap')
+    pages, seen = {}, set()
     with ThreadPoolExecutor(4) as pool:
-        for depth in range(3):   # the list itself, then units, then councils
-            urls = [SCOT + (p + '/' if p else '') for p in sorted(level)]
-            for url, page in zip(urls, pool.map(get, urls)):
-                found = scot_links(page, url)
-                if not found: print(f'  Scotland: no links on {url} ({len(page)} characters), starts {clean(re.sub(r"<[^>]+>", " ", page))[:200]!r}')
-                seen |= found
-            level = {p for p in seen if p.count('/') == depth}
+        for path, page in zip(UNITS, pool.map(scot_try, UNITS)): seen |= scot_links(page, SCOT + path + '/')
+        councils = sorted({p for p in seen if p.count('/') == 1} | {f'{u}/{c}' for u in UNITS for c in COUNCILS})
+        for path, page in zip(councils, pool.map(scot_try, councils)):
+            if not page: continue
+            found = {p for p in scot_links(page, SCOT + path + '/') if p.count('/') == 2}
+            print(f'  Scotland: {path} lists {len(found)} sites')
+            if not found: print('   links:', sorted(set(re.findall(r'(?:href|src)\s*=\s*["\']?([^"\'\s>]+)', page)))[:60])
+            seen |= found
         sites = sorted(p for p in seen if p.count('/') == 2)
         print(f'  Scotland: {len(sites)} site pages')
         for path, page in zip(sites, pool.map(lambda p: get(SCOT + p + '/'), sites)): pages[path] = scot_site(page)
+    print(f'  Scotland: {sum(1 for s in pages.values() if s)} are mobile sites')
     for path, s in pages.items():
         if s: yield *s, path.split('/')[1].replace('-', ' ').title().replace(' And ', ' and ')
 
