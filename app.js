@@ -255,6 +255,7 @@ function ensureExtras(m, big) {
   try { if (!m.getStyle()?.layers?.length) return; } catch { return; }
   try { m.addSource('route', { type: 'geojson', data: routeData() }); } catch { return; }
   const before = big && m.getLayer('buildings-3d') ? 'buildings-3d' : undefined;
+  if (big && T().overPattern) viAddMissingImage(m, T().overPattern, T());   // MapLibre never asks for a missing background texture, so load it here
   if (big) {
     m.addSource('route-alts', { type: 'geojson', data: altData() });
     m.addLayer({ id: 'route-alts-case', type: 'line', source: 'route-alts', layout: { 'line-cap': 'round', 'line-join': 'round' },

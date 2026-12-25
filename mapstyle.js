@@ -60,6 +60,25 @@ const THEMES = [
     }
   },
   {
+    // High Contrast, for driving at night: black map, grey roads that get lighter as they get bigger, one bright route. Bigger lettering and
+    // wider roads for reading at a glance. Atkinson Hyperlegible Next (made by the Braille Institute for low vision)
+    id: 'hc', name: 'High Contrast', ui: 'hc', mode: 'dark', font: 'Atkinson Next Bold', upper: false, day: false,
+    textK: 1.25, roadK: 1.25, shieldInk: { m: '#ffffff', a: '#ffffff', b: '#ffffff' }, bldLine: '#4d4d4d',
+    c: {
+      land: '#000000', res: '#0b0b0b', park: '#052612', wood: '#041d0e', grass: '#03150a', sand: '#1f1a08',
+      water: '#04243d', waterEdge: '#4aa8f0', river: '#0d4a78', aero: '#141414', rail: '#7a7a7a', path: '#5c5c5c',
+      minor: '#5e5e5e', minorCase: '#000000', tertiary: '#7c7c7c', tertiaryCase: '#000000',
+      secondary: '#9a9a9a', secondaryCase: '#000000', primary: '#b8b8b8', primaryCase: '#000000',
+      trunk: '#d2d2d2', trunkCase: '#000000', motorway: '#ececec', motorwayCase: '#000000',
+      bld: ['#1b1b1b', '#212121', '#282828', '#303030'], bldOpacity: 1,
+      label: '#ffffff', halo: '#000000', roadLabel: '#ffffff', waterLabel: '#9fd4ff', boundary: '#ff9df0',
+      route: '#ffe100', route2: '#00e5ff', routeCase: '#000000',
+      sky: { 'sky-color': '#000000', 'horizon-color': '#1c1c1c', 'fog-color': '#000000',
+        'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.6 },
+      light: '#ffffff'
+    }
+  },
+  {
     id: 'uk', name: 'UK Roads', ui: 'uk', mode: 'light', font: 'Transport Heavy', upper: false, day: true,
     c: {
       land: '#f4f2ec', res: '#ebe7de', park: '#cfe5bf', wood: '#b9d9a4', grass: '#dcebcc', sand: '#f3e6bd',
@@ -116,6 +135,28 @@ const THEMES = [
       label: '#17191c', halo: '#ffffff', roadLabel: '#26292d', waterLabel: '#1d5f96', boundary: '#8a6fa0',
       route: '#d4003c', route2: '#00857a', routeCase: '#ffffff',
       sky: { 'sky-color': '#9ccaf0', 'horizon-color': '#eff4f7', 'fog-color': '#eef0ec',
+        'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.6 },
+      light: '#ffffff'
+    }
+  },
+  {
+    // France: the yellow and red road map every French glovebox has, red N and yellow D road numbers, town signs with a red
+    // edge, street names like blue enamel plaques. Barlow (close to the French road sign letters)
+    id: 'fra', name: 'France', ui: 'fra', mode: 'light', font: 'Barlow Bold', upper: false, day: true,
+    shieldInk: { m: '#ffffff', a: '#ffffff', b: '#111111' }, placeInk: '#111111', placeUpper: true,
+    c: {
+      land: '#fbf8ef', res: '#f3ead8', park: '#cfe6b8', wood: '#afd395', grass: '#e6efd3', sand: '#f6e7bd',
+      water: '#a3d0ea', waterEdge: '#78b3d6', river: '#a3d0ea', aero: '#e6e2d8', rail: '#4f4a44', path: '#bdb3a0',
+      minor: '#ffffff', minorCase: '#c2b9a8',
+      tertiary: '#fff6c9', tertiaryCase: '#b8a469',
+      secondary: '#ffdd3c', secondaryCase: '#a58410',
+      primary: '#ee5a44', primaryCase: '#9a2114',
+      trunk: '#dc2f24', trunkCase: '#84130c',
+      motorway: '#ffc928', motorwayCase: '#c3170f',
+      bld: ['#e8dcc8', '#dfd0b8', '#d3c2a6', '#c6b394'], bldOpacity: 0.95,
+      label: '#1c1b19', halo: '#ffffff', roadLabel: '#ffffff', roadHalo: '#17408b', waterLabel: '#1f6a99', boundary: '#8a6fa0',
+      route: '#1a3fd6', route2: '#00806a', routeCase: '#ffffff',
+      sky: { 'sky-color': '#a4d1f2', 'horizon-color': '#f4f6f3', 'fog-color': '#f3f2ea',
         'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.6 },
       light: '#ffffff'
     }
@@ -276,6 +317,51 @@ const THEMES = [
         'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.6 },
       light: '#e6d6ff'
     }
+  },
+  {
+    // Paper Atlas: an old printed atlas. Cream paper, sepia ink, engraved sea and woods, italic water names. Alegreya
+    id: 'paper', name: 'Paper Atlas', ui: 'paper', mode: 'light', font: 'Alegreya Bold', waterFont: 'Alegreya Bold Italic', upper: false, day: true,
+    textK: 1.12, shieldInk: { m: '#fdf5df', a: '#fdf5df', b: '#3b2a1a' },
+    woodPattern: 'pat-paper-wood', waterPattern: 'pat-paper-sea', overPattern: 'pat-paper-grain',
+    c: {
+      land: '#f3e8cb', res: '#ebdcb8', park: '#d9dcae', wood: '#c9d09b', grass: '#e6e3bf', sand: '#f2dda3',
+      water: '#b9d3cc', waterEdge: '#4d7a7c', river: '#7fa9a8', aero: '#e2d5b6', rail: '#5b4a38', path: '#a58f6c',
+      minor: '#fdf7e6', minorCase: '#ab946e',
+      tertiary: '#f9e6a4', tertiaryCase: '#8d7747',
+      secondary: '#eec257', secondaryCase: '#7d5a1c',
+      primary: '#dd8a45', primaryCase: '#74400f',
+      trunk: '#c9553a', trunkCase: '#66200f',
+      motorway: '#a83232', motorwayCase: '#4f1212',
+      bld: ['#dcc49b', '#d2b88b', '#c6a97a', '#b8996a'], bldOpacity: 0.95,
+      label: '#33241a', halo: '#f8efd6', roadLabel: '#46331f', waterLabel: '#1f4f55', boundary: '#a04a3a',
+      route: '#1d3f9c', route2: '#7a1f6e', routeCase: '#fffaf0',
+      sky: { 'sky-color': '#c9d8cf', 'horizon-color': '#f6ecd2', 'fog-color': '#f0e4c6',
+        'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.6 },
+      light: '#fff4dc'
+    }
+  },
+  {
+    // Blueprint: a cyanotype drawing. White outlined roads and buildings on squared paper, a yellow pencil route.
+    // Wrapt Draft (Saira Semi Condensed, cut down)
+    id: 'blue', name: 'Blueprint', ui: 'blue', mode: 'dark', font: 'Wrapt Draft Bold', upper: true, big: false, day: false,
+    shieldInk: { m: '#0e3768', a: '#ffffff', b: '#ffffff' },
+    woodPattern: 'pat-blue-wood', waterPattern: 'pat-blue-sea', overPattern: 'pat-blue-grid', bldLine: '#a9cdf2',
+    c: {
+      land: '#124280', res: '#14478a', park: '#15508c', wood: '#144c86', grass: '#134784', sand: '#1d4f8c',
+      water: '#0c3060', waterEdge: '#d6e9ff', river: '#7fb0e2', aero: '#1a4f92', rail: '#8fb9e6', path: '#6d9dd0',
+      minor: '#1c569f', minorCase: '#86b1de',
+      tertiary: '#2362ae', tertiaryCase: '#b4d3f2',
+      secondary: '#2f73c2', secondaryCase: '#d3e6fa',
+      primary: '#4a8cd8', primaryCase: '#ffffff',
+      trunk: '#78aeea', trunkCase: '#ffffff',
+      motorway: '#b5d5f7', motorwayCase: '#ffffff',
+      bld: ['#1d5396', '#235ca2', '#2b67b0', '#3573bd'], bldOpacity: 0.8,
+      label: '#ffffff', halo: '#0c2f5c', roadLabel: '#ffffff', waterLabel: '#d6e9ff', boundary: '#ffd84d',
+      route: '#ffd21f', route2: '#ff8a5c', routeCase: '#08234a',
+      sky: { 'sky-color': '#0a2a55', 'horizon-color': '#2a65ad', 'fog-color': '#124280',
+        'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.6 },
+      light: '#ffffff'
+    }
   }
 ];
 
@@ -285,9 +371,11 @@ function makeStyle(theme, mini) {
   const w = (a, b, c) => ['interpolate', ['exponential', 1.6], ['zoom'], 6, a, 12, b, 18, c];
   const name = ['coalesce', ['get', 'name:latin'], ['get', 'name']];
   const txt = theme.upper ? ['upcase', name] : name;
-  const big = theme.upper || theme.px;   // narrow display fonts (Bebas Neue, Jersey 10) need bigger text
+  const big = theme.big ?? (theme.upper || theme.px);   // narrow display fonts (Bebas Neue, Jersey 10) need bigger text
+  const K = theme.textK || 1, RK = theme.roadK || 1;   // High Contrast: bigger lettering, wider roads
   const cap = { 'line-cap': 'round', 'line-join': 'round' };   // round in every style so road joins stay flush
   const road = (id, classes, minzoom, color, casing, width) => {
+    width = width.map(v => v * RK);
     const out = [];
     // Night Drive: a soft neon glow under the bigger roads
     if (theme.roadGlow && !mini && /secondary|primary|trunk|motorway/.test(id)) out.push({ id: id + '-glow', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: Math.max(minzoom, 10),
@@ -318,6 +406,7 @@ function makeStyle(theme, mini) {
     { id: 'water-edge', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': C.waterEdge, 'line-width': theme.px ? ['interpolate', ['linear'], ['zoom'], 10, 1.2, 16, 3] : 1.2 } },
     { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway',
       paint: { 'line-color': C.river, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.5, 16, 4] } },
+    ...(theme.overPattern && !mini ? [{ id: 'paper-pattern', type: 'background', paint: { 'background-pattern': theme.overPattern } }] : []),   // paper grain, squared paper
     { id: 'aeroway', type: 'fill', source: 'omt', 'source-layer': 'aeroway', filter: ['==', ['geometry-type'], 'Polygon'], paint: { 'fill-color': C.aero } },
     { id: 'rail', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: 11,
       filter: cls('rail', 'transit'), paint: { 'line-color': C.rail, 'line-width': 1.5, 'line-dasharray': [3, 2] } },
@@ -347,6 +436,10 @@ function makeStyle(theme, mini) {
       ['==', ['get', 'class'], 'trunk'], '#ffd200',
       ['==', ['slice', ['get', 'ref'], 0, 1], 'A'], theme.ui === 'uk' ? '#000000' : '#ffd200',
       '#000000'];
+    // building outlines on the ground (Blueprint, High Contrast)
+    if (theme.bldLine) layers.push({ id: 'buildings-line', type: 'line', source: OVB_ON ? 'ovb' : 'omt', 'source-layer': 'building', minzoom: 14.5,
+      ...(OVB_ON ? { filter: ['!=', ['get', 'is_underground'], true] } : {}), layout: { 'line-join': 'round' },
+      paint: { 'line-color': theme.bldLine, 'line-width': ['interpolate', ['linear'], ['zoom'], 14.5, 0.4, 18, 2.4] } });
     layers.push(
       OVB_ON ? { id: 'buildings-3d', type: 'fill-extrusion', source: 'ovb', 'source-layer': 'building', minzoom: 13,
         filter: ['!=', ['get', 'is_underground'], true],
@@ -368,19 +461,19 @@ function makeStyle(theme, mini) {
       { id: 'road-label', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 14,
         filter: ['has', 'name'],
         layout: { 'symbol-placement': 'line', 'text-field': txt, 'text-font': F,
-          'text-size': ['interpolate', ['linear'], ['zoom'], 14, big ? 15 : 12, 18, big ? 23 : 15], 'text-letter-spacing': big ? 0.04 : 0.02,
+          'text-size': ['interpolate', ['linear'], ['zoom'], 14, (big ? 15 : 12) * K, 18, (big ? 23 : 15) * K], 'text-letter-spacing': big ? 0.04 : 0.02,
           'text-max-angle': 30, 'symbol-spacing': 350 },
-        paint: { ...halo, 'text-color': C.roadLabel } },
+        paint: { ...halo, 'text-color': C.roadLabel, ...(C.roadHalo ? { 'text-halo-color': C.roadHalo, 'text-halo-width': 2.2 } : {}) } },
       { id: 'road-shield', type: 'symbol', source: 'omt', 'source-layer': 'transportation_name', minzoom: 8,
         filter: ['all', refOk, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary', 'tertiary'], true, false]],
         layout: { 'symbol-placement': 'line', 'symbol-spacing': 500, 'text-field': ['get', 'ref'], 'text-font': F,
-          'text-size': big ? 15 : 12, 'text-rotation-alignment': 'viewport', 'icon-rotation-alignment': 'viewport',
+          'text-size': (big ? 15 : 12) * K, 'text-rotation-alignment': 'viewport', 'icon-rotation-alignment': 'viewport',
           'icon-image': shield, 'icon-text-fit': 'both', 'icon-text-fit-padding': [2, 5, 1, 5] },
         paint: { 'text-color': shieldInk } },
       { id: 'water-label', type: 'symbol', source: 'omt', 'source-layer': 'water_name',
         filter: cls('ocean', 'sea', 'bay', 'lake', 'strait'),
-        layout: { 'text-field': theme.upper ? ['upcase', name] : name, 'text-font': F, 'text-size': 15, 'text-letter-spacing': 0.15 },
-        paint: { 'text-color': C.waterLabel, 'text-halo-color': theme.upper ? C.halo : C.water, 'text-halo-width': 1.5 } },
+        layout: { 'text-field': theme.upper ? ['upcase', name] : name, 'text-font': theme.waterFont ? [theme.waterFont] : F, 'text-size': 15 * K, 'text-letter-spacing': 0.15 },
+        paint: { 'text-color': C.waterLabel, 'text-halo-color': theme.upper && big ? C.halo : C.water, 'text-halo-width': 1.5 } },
       // places: busy streets show everything once you're zoomed in; importance decides who shows first
       ...[[15, 0, 12], [16, 13, 40], [17, 41, 9999]].map(([mz, r0, r1]) => ({
         id: 'poi-' + mz, type: 'symbol', source: 'omt', 'source-layer': 'poi', minzoom: mz,
@@ -388,19 +481,19 @@ function makeStyle(theme, mini) {
           ['!', ['match', ['get', 'class'], POI_SKIP, true, false]]],
         layout: { 'icon-image': ['concat', 'poi-', ['get', 'class'], '-', ['coalesce', ['get', 'subclass'], '']],
           'icon-size': theme.ui === 'std' || theme.ui === 'uk' ? 0.9 : 0.85, 'icon-anchor': 'center', 'text-field': txt, 'text-font': F,
-          'text-size': big ? 17 : 12, 'text-max-width': 8,
+          'text-size': (big ? 17 : 12) * K, 'text-max-width': 8,
           'text-variable-anchor': ['top', 'right', 'left', 'bottom'], 'text-radial-offset': theme.ui !== 'gta' ? 1.05 : 1.15, 'text-justify': 'auto',
           'text-optional': true, 'symbol-sort-key': ['get', 'rank'] },
         paint: halo
       })),
       { id: 'place-small', type: 'symbol', source: 'omt', 'source-layer': 'place',
         filter: cls('suburb', 'neighbourhood', 'quarter', 'village', 'hamlet'), minzoom: 10,
-        layout: { 'text-field': txt, 'text-font': FB, 'text-size': big ? 22 : 14, 'text-letter-spacing': big ? 0.05 : 0 },
+        layout: { 'text-field': txt, 'text-font': FB, 'text-size': (big ? 22 : 14) * K, 'text-letter-spacing': big ? 0.05 : 0 },
         paint: halo },
       { id: 'place-big', type: 'symbol', source: 'omt', 'source-layer': 'place',
         filter: cls('city', 'town', 'country', 'state', 'continent'),
-        layout: { 'text-field': txt, 'text-font': FB,
-          'text-size': ['interpolate', ['linear'], ['zoom'], 3, theme.placeInk ? 11 : 14, 10, big ? 26 : theme.placeInk ? 16 : 20], 'text-letter-spacing': big ? 0.05 : 0,
+        layout: { 'text-field': theme.placeUpper ? ['match', ['get', 'class'], ['city', 'town'], ['upcase', name], name] : txt, 'text-font': FB,   // French town signs are in capitals
+          'text-size': ['interpolate', ['linear'], ['zoom'], 3, (theme.placeInk ? 11 : 14) * K, 10, (big ? 26 : theme.placeInk ? 16 : 20) * K], 'text-letter-spacing': big ? 0.05 : 0,
           // country styles: towns and cities are written on that country's town sign
           ...(theme.placeInk ? { 'icon-image': ['match', ['get', 'class'], ['city', 'town'], 'shield-town', ''], 'icon-text-fit': 'both', 'icon-text-fit-padding': [4, 8, 3, 8] } : {}) },
         paint: theme.placeInk ? { ...halo, 'text-color': ['match', ['get', 'class'], ['city', 'town'], theme.placeInk, C.label], 'text-halo-width': ['match', ['get', 'class'], ['city', 'town'], 0, 1.8] } : halo }
@@ -553,7 +646,7 @@ function addPoi(map, id, theme) {
   const [gtaBg, ukBg] = TINT[key] || TINT.dot;
   const R = 2, glyph = new Path2D(GLYPH[key]);
   const skin = window.VI_SKINS?.[theme.ui];
-  if (skin) {   // Winter, Night Drive: badges drawn in skins.js
+  if (skin) {   // badges drawn in skins.js
     const S = 32 * R, [c, g] = canvas(S, S);
     skin.badge(g, S, R, glyph, TINT[key] || TINT.dot, key);
     map.addImage(id, g.getImageData(0, 0, S, S), { pixelRatio: R });
@@ -589,7 +682,7 @@ function addPoi(map, id, theme) {
 }
 function addMissingImage(map, id, theme) {
   if (map.hasImage(id)) return;
-  const pat = /^pat-/.test(id) && window.VI_SKINS?.[theme.ui]?.pattern?.(theme);   // repeating map textures (pines, grid sea)
+  const pat = /^pat-/.test(id) && window.VI_SKINS?.[theme.ui]?.pattern?.(theme, id);   // repeating map textures (pines, grid sea, paper)
   if (pat) { map.addImage(id, pat, { pixelRatio: 2 }); return; }
   try { if (!addShield(map, id, theme) && !addPoi(map, id, theme)) { const [c, g] = canvas(2, 2); map.addImage(id, g.getImageData(0, 0, 2, 2)); } } catch {}
 }
@@ -599,13 +692,17 @@ window.VI_THEMES = THEMES;
 // auto: 'system' follows the device dark mode, 'sun' uses sunset/sunrise at your location.
 window.VI_FAMILIES = [
   { id: 'standard', name: 'Standard', cat: 'Standard', ui: 'std', variants: [['light', 'Light', 'std-light'], ['dark', 'Dark', 'std-dark']], auto: 'system' },
+  { id: 'contrast', name: 'High Contrast', cat: 'Standard', ui: 'hc', theme: 'hc' },
   { id: 'uk', name: 'UK Roads', cat: 'Countries', ui: 'uk', theme: 'uk' },
   { id: 'usa', name: 'USA Roads', cat: 'Countries', ui: 'usa', theme: 'usa' },
   { id: 'germany', name: 'Germany', cat: 'Countries', ui: 'ger', theme: 'ger' },
+  { id: 'france', name: 'France', cat: 'Countries', ui: 'fra', theme: 'fra' },
   { id: 'gta6', name: 'GTA VI', cat: 'Games', ui: 'gta', variants: [['day', 'Day', 'vi-day'], ['night', 'Night', 'vi-night']], auto: 'sun' },
   { id: 'pixel', name: 'Pixel Quest', cat: 'Games', ui: 'px', variants: [['day', 'Day', 'px-day'], ['night', 'Night', 'px-night']], auto: 'sun' },
   { id: 'nightdrive', name: 'Night Drive', cat: 'Games', ui: 'syn', variants: [['day', 'Sunset', 'syn-day'], ['night', 'Night', 'syn-night']], auto: 'sun' },
-  { id: 'winter', name: 'Winter', cat: 'Games', ui: 'snow', variants: [['day', 'Day', 'snow-day'], ['night', 'Night', 'snow-night']], auto: 'sun' }
+  { id: 'winter', name: 'Winter', cat: 'Games', ui: 'snow', variants: [['day', 'Day', 'snow-day'], ['night', 'Night', 'snow-night']], auto: 'sun' },
+  { id: 'atlas', name: 'Paper Atlas', cat: 'Drawn', ui: 'paper', theme: 'paper' },
+  { id: 'blueprint', name: 'Blueprint', cat: 'Drawn', ui: 'blue', theme: 'blue' }
 ];
 window.VI_GLYPH = GLYPH;
 window.viTheme = id => THEMES.find(t => t.id === id) || THEMES[0];
