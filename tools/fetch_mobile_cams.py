@@ -2,8 +2,8 @@
 # own format, so each has its own function in SOURCES below. Only lists that give a position for every site are used.
 # If one source is down or its page has changed, last week's sites for that area are kept and the others still update.
 #   python3 tools/fetch_mobile_cams.py            all areas
-#   python3 tools/fetch_mobile_cams.py Scotland   just the named areas
-import html, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, urllib.robotparser
+#   python3 tools/fetch_mobile_cams.py Wales      just the named areas
+import html, json, os, re, sys, time, urllib.error, urllib.request
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'mobile-cams.json')
 UA = 'Mozilla/5.0 (compatible; Wrapt mobile camera list; github.com/fartgun/wrapt)'
 
@@ -35,77 +35,9 @@ def wales():
         yield r[2], r[1], r[8], '' if re.fullmatch(r'\d+', name) else name, r[6]   # some sites are only a number
 
 
-# Scotland: Police Scotland's three safety camera units share one site with a page for every camera site, giving its
-# type, speed limit and position. The pages are listed by unit, then by council.
-SITE = 'https://www.safetycameras.gov.scot'
-SCOT = SITE + '/cameras/safety-camera-locations/'
-
-
-def scot_links(page, base=SCOT):
-    # links can be ordinary, relative, or inside the map's script data (with escaped slashes)
-    page = html.unescape(page).replace('\\/', '/')
-    urls = [urllib.parse.urljoin(base, h) for h in re.findall(r'href\s*=\s*["\']?([^"\'\s>#?]+)', page, re.I)]
-    urls += re.findall(r'/cameras/safety-camera-locations/[\w%.~/-]+', page)
-    out = set()
-    for u in urls:
-        m = re.search(r'/cameras/safety-camera-locations/((?:[\w%.~-]+/?){1,3})$', u)
-        if m: out.add(m.group(1).strip('/'))
-    return out
-
-
-def scot_get(url):   # one page at a time with a pause, to go easy on a small site
-    time.sleep(0.4)
-    try: return get(url)
-    except urllib.error.HTTPError as e:
-        print(f'  Scotland: {e.code} on {url}')
-        if e.code in (404, 410): return ''   # a site taken off since the list was made
-        raise
-
-
-def scot_site(page):
-    head = re.search(r'<h1[^>]*>(.*?)</h1>', page, re.S)
-    text = re.sub(r'<(script|style)\b.*?</\1>', ' ', page, flags=re.S)
-    text = clean(re.sub(r'<[^>]+>', ' ', text))
-    if not re.search(r'Camera Type\s*:?\s*Mobile\b', text, re.I): return None
-    # the page also gives the start and end of the whole route: only the plain Latitude / Longitude is the camera site
-    lat = re.search(r'(?<!Start )(?<!End )\bLatitude\s*:?\s*(-?\d+\.\d+)', text)
-    lon = re.search(r'(?<!Start )(?<!End )\bLongitude\s*:?\s*(-?\d+\.\d+)', text)
-    if not (lat and lon and head): return None
-    limit = re.search(r'Speed Limit\s*:?\s*(\d+)', text)   # "National Speed Limit" can be 60 or 70, so it is left blank
-    return lon.group(1), lat.group(1), limit.group(1) if limit else '', clean(re.sub(r'<[^>]+>', ' ', head.group(1)))
-
-
-def allowed(url):
-    robots = urllib.robotparser.RobotFileParser()
-    try: robots.parse(get(re.match(r'https?://[^/]+', url).group(0) + '/robots.txt').splitlines())
-    except urllib.error.HTTPError as e:
-        if e.code in (404, 410): return True   # no rules
-        raise
-    return robots.can_fetch(UA, url)
-
-
-def scotland():
-    if not allowed(SCOT): raise ValueError('robots.txt asks us not to read the site pages')
-    # the camera front page draws its map with a script and links to nothing, so start from the site's own sitemap page
-    page = scot_get(SITE + '/sitemap/')
-    seen = scot_links(page, SITE + '/sitemap/')
-    print(f'  Scotland: {len(seen)} camera pages in the sitemap')
-    if not seen: raise ValueError('no camera pages in the sitemap, it links to ' + ' '.join(sorted(set(re.findall(r'href="([^"]+)"', page)))[:40]))
-    for path in sorted(p for p in seen if p.count('/') == 1):   # council pages list their sites
-        url = SCOT + path + '/'
-        seen |= scot_links(scot_get(url), url)
-    sites = sorted(p for p in seen if p.count('/') == 2)
-    print(f'  Scotland: {len(sites)} site pages')
-    pages = {p: scot_site(scot_get(SCOT + p + '/')) for p in sites}
-    print(f'  Scotland: {sum(1 for s in pages.values() if s)} are mobile sites')
-    for path, s in pages.items():
-        if s: yield *s, path.split('/')[1].replace('-', ' ').title().replace(' And ', ' and ')
-
-
 # area: function, bounding box (west, south, east, north: a site outside it is a typo in the source), fewest sites to accept, credit
 SOURCES = {
     'Wales': (wales, (-5.4, 51.3, -2.6, 53.5), 100, 'GoSafe (gosafe.org camera map)'),
-    'Scotland': (scotland, (-7.7, 54.6, -0.7, 60.9), 50, 'Police Scotland Safety Cameras (safetycameras.gov.scot)'),
 }
 
 

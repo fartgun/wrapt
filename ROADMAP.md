@@ -47,7 +47,8 @@ PC:
 - Rotation feels calm
 
 ## Later
-- Possible mobile cameras outside Wales: the Scotland fetcher is written (Police Scotland gives a position for every site) but has only been tested on made-up pages, so check its first real run of the cams workflow. Checked December 2026, none of these can be added as they are:
+- Possible mobile cameras outside Wales: `tools/fetch_mobile_cams.py` takes one function per area. Checked December 2026, none of these can be added as they are:
+  - Scotland is the best candidate: safetycameras.gov.scot has a page per site with its position. A fetcher was tried on GitHub and couldn't find the list of pages: the camera front page is a scripted map with no links, /sitemap/ is gone, and another page answered 403 (maybe the site refusing scripts). Try again once the site can be opened from Claude's environment (last attempt: commit 3adb34d)
   - No mobile site list found: Cheshire (fixed cameras only), West Mercia incl. Shropshire (fixed only), Lancashire, Staffordshire, Lincolnshire
   - Road names only, no positions, so a site could be miles out: Merseyside (90 sites), West Yorkshire, Avon and Somerset, Gloucestershire, Devon and Cornwall, Dorset, North Yorkshire, Northern Ireland
   - Greater Manchester: open data, but from 2014
