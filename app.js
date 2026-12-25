@@ -1265,6 +1265,7 @@ function fixValhalla(rt) {
       const prev = out[out.length - 1];
       if (st.maneuver?.type === 'exit roundabout' && prev && /roundabout|rotary/.test(prev.maneuver?.type)) {
         prev.distance += st.distance; prev.duration += st.duration; prev.weight = (prev.weight || 0) + (st.weight || 0);
+        prev.ring = (prev.intersections || []).length; prev.exitAt = st.maneuver.location;   // where the ring ends (lanes.js)
         prev.name = st.name; prev.ref = st.ref; prev.maneuver.bearing_after = st.maneuver.bearing_after;
         if (prev.geometry?.coordinates && st.geometry?.coordinates) prev.geometry.coordinates.push(...st.geometry.coordinates.slice(1));
         prev.intersections = [...(prev.intersections || []), ...(st.intersections || [])];
@@ -1352,7 +1353,7 @@ function drawRoute() {
   const d = routeData();
   const t = trailData();
   [map, mini].forEach(m => { m.getSource('route')?.setData(d); m.getSource('route-done')?.setData(t); });
-  turnsKey = null; guides();
+  turnsKey = null; guides(); window.viLanes?.update();
   $('nav').hidden = !S.route;
   $('radarDist').hidden = !S.route;
   $('trip').hidden = !S.route;
@@ -1528,6 +1529,7 @@ function progress() {
   $('radarDist').textContent = `${fmtDist(remain)}  ·  ${fmtTime(eta)}  ·  ${hhmm}`;
   $('tripEta').innerHTML = hhmm + '<i> arrival</i>';
   $('tripMeta').textContent = `${fmtTime(eta)} · ${fmtDist(remain)}`;
+  window.viLanes?.update(pr, p => limTiles.get(limKey(p[0], p[1]))?.ways);
   if (remain < 30) { toast('You have arrived at ' + S.dest.name, 4000); if (S.navActive) window.viArrived?.(S.dest.name); clearRoute(); }
 }
 // Distances along a route, worked out once: cum[i] = metres from the start to point i, at[k] = the point where
@@ -1818,7 +1820,7 @@ async function limFetch(key) {
     if (el.type === 'node') { if (el.lon != null) sigs.push([el.lon, el.lat]); continue; }
     if (!el.geometry || el.geometry.length < 2) continue;
     const t = el.tags || {};
-    ways.push({ id: el.id, g: el.geometry.map(p => [p.lon, p.lat]), hw: t.highway, ms: t.maxspeed, type: t['maxspeed:type'] || t['source:maxspeed'], fw: t['maxspeed:forward'], bw: t['maxspeed:backward'], ow: t.oneway === 'yes' });
+    ways.push({ id: el.id, g: el.geometry.map(p => [p.lon, p.lat]), hw: t.highway, ms: t.maxspeed, type: t['maxspeed:type'] || t['source:maxspeed'], fw: t['maxspeed:forward'], bw: t['maxspeed:backward'], ow: t.oneway === 'yes', tl: window.viLanes?.tags(t) });
   }
   limTiles.set(key, { ways, sigs, t: Date.now() });
   limTrim();
@@ -1949,7 +1951,7 @@ function limAddPart(j) {
     if (el.type === 'node') { if (el.lon != null) bucket(limKey(el.lon, el.lat)).sigs.push([el.lon, el.lat]); continue; }
     if (!el.geometry || el.geometry.length < 2) continue;
     const t = el.tags || {}, g = el.geometry.map(p => [p.lon, p.lat]);
-    const w = { id: el.id, g, hw: t.highway, ms: t.maxspeed, type: t['maxspeed:type'] || t['source:maxspeed'], fw: t['maxspeed:forward'], bw: t['maxspeed:backward'], ow: t.oneway === 'yes' };
+    const w = { id: el.id, g, hw: t.highway, ms: t.maxspeed, type: t['maxspeed:type'] || t['source:maxspeed'], fw: t['maxspeed:forward'], bw: t['maxspeed:backward'], ow: t.oneway === 'yes', tl: window.viLanes?.tags(t) };
     const keys = new Set();
     for (let i = 0; i < g.length; i++) {
       keys.add(limKey(g[i][0], g[i][1]));

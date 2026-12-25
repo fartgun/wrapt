@@ -10,16 +10,17 @@ Owner: Griffin (Prestatyn, North Wales). Drives for Domino's, so phone navigatio
 - Style families, in this order: Standard (Auto/Light/Dark, Auto follows device dark mode), UK Roads, GTA VI and Pixel Quest (both Auto/Day/Night, Auto follows sunrise/sunset). Grouped as Standard / Countries / Games; more of each will be added.
 - Everything in a style must match it: UK Roads uses UK road-sign look (Transport font, UK sign icons like the sign 880 speed camera); GTA VI uses Bebas Neue, pastel badge icons, cursor + sounds; Pixel Quest (ui `px`) uses Jersey 10, square pixel badges, navy RPG menu panels, chiptune sounds.
 - Crosshair cursor and map sounds exist only in game styles (themes with `game: true`; `isGame()` in app.js). Places are tappable in every style.
-- Map Details = what's drawn on the map. Settings = behaviour (navigation preferences: avoid tolls/motorways/ferries/unpaved/back lanes, TomTom closures key; camera alerts, possible mobile cameras, alert sound, spoken directions + voice, speed limit sign, crosshair, sounds, Google key).
+- Map Details = what's drawn on the map. Settings = behaviour (navigation preferences: avoid tolls/motorways/ferries/unpaved/back lanes, TomTom closures key; camera alerts, possible mobile cameras, alert sound, spoken directions + voice, speed limit sign, lane guidance, crosshair, sounds, Google key).
 - Griffin dislikes em dashes in UI text. Keep copy plain and British English.
 
 ## Files
-- `index.html` - markup. Scripts load in order: maplibre (unpkg 4.7.1), pmtiles, `mapstyle.js`, `app.js`, `gta.js`, `places.js`, `voice.js`. Bump the `?v=` numbers on every release.
+- `index.html` - markup. Scripts load in order: maplibre (unpkg 4.7.1), pmtiles, `mapstyle.js`, `app.js`, `gta.js`, `places.js`, `voice.js`, `lanes.js`. Bump the `?v=` numbers on every release.
 - `mapstyle.js` - themes (`THEMES`), `makeStyle()`, POI icon glyphs (`GLYPH`, `BY_SUB`, `BY_CLASS`, `TINT`), Overture buildings source.
 - `app.js` - core: location, follow camera, routing (driving: FOSSGIS Valhalla in OSRM format, falls back to OSRM; cycle/walk: FOSSGIS OSRM; alternatives in preview), search (Photon + postcodes.io + Nominatim house names), PC directions panel, blips, picker. Debug handle: `window.__vimap`.
 - `gta.js` - Web Audio sounds, crosshair cursor, phone selection card, place clicks.
 - `places.js` - place cards (OSM via Nominatim/Overpass, optional Google Places), Map Details, Settings, speed cameras + alerts, voice search, phone search sheet (Home/Work/Saved/Nearby), app-feel bits.
 - `voice.js` - spoken turn-by-turn (browser speech synthesis), per-style voice settings (`STYLE`), mute button while driving, `window.viSay`/`window.viVoice` for places.js.
+- `lanes.js` - lane guidance row in the turn card (phone, driving only). Junction lanes come from the router's `intersections[].lanes`; Valhalla leaves out the lanes at roundabout entries, so those come from `turn:lanes` on the roads in `limTiles` (`tl`), matched to the exit's angle. Shows nothing when unsure: a wrong lane is worse than none. Colours use `currentColor`/`--lane`, so new styles work without extra rules.
 - `style.css` - all styling. Theme tokens on `body[data-ui=std|uk|gta][data-mode=light|dark]`; `body.pc` / `body.phone` for layout.
 - `sw.js` - service worker. App files network-first; map engine (unpkg) + web fonts cache-first; OpenFreeMap tiles cache-first in a capped cache (`wrapt-tiles-v1`) so seen areas work offline. Bump `CACHE` name (`vimap-vNN`) on every release. Offline handling lives in app.js (`setOffline`, `probe`, `corridor` downloads tiles + speed limits along the route on START).
 - `fonts/` - hand-made SDF glyph PBFs (all 256 ranges must exist or MapLibre drops whole tiles). Generator: `tools/glyphs.py <font.ttf> "<Stack Name>" [raise]` (Jersey 10 was made with raise 3 so it centres in shields; needs freetype-py, numpy, scipy).

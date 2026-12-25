@@ -31,7 +31,7 @@ const IC = {
 
 // ============ settings: Map Details ============
 const LS_D = 'vimap.details.v1';
-const D = Object.assign({ crosshair: true, places: true, b3d: true, transit: false, bike: false, parking: false, saved: true, lights: false, limit: true, cams: true, camAlerts: true, mobCams: false, camSound: true, quietNav: true, avoidTolls: false, avoidMotorways: false, avoidFerries: false, avoidUnpaved: false, avoidLanes: false }, store.get(LS_D, {}));
+const D = Object.assign({ crosshair: true, places: true, b3d: true, transit: false, bike: false, parking: false, saved: true, lights: false, limit: true, cams: true, camAlerts: true, mobCams: false, camSound: true, quietNav: true, laneGuide: true, avoidTolls: false, avoidMotorways: false, avoidFerries: false, avoidUnpaved: false, avoidLanes: false }, store.get(LS_D, {}));
 window.viDetails = D;
 // speed camera state (declared early: the map layer code below uses it on load)
 const LS_CAM = 'vimap.cams.v3', CELL = 0.5, CAM_DAYS = 14;
@@ -651,6 +651,7 @@ setS.innerHTML = `<div class="grab"></div>
     ${sw('setMobCams', 'Possible mobile cameras', 'Off by default. Warns near spots where mobile camera vans are expected this period (GoSafe list, Wales only, updated weekly). A van may not be there.', (window.VI_GLYPH || {}).speedcam || '')}
     ${sw('setCamSound', 'Alert sound', 'Beep and vibrate with the warning', 'M3 9h4l5-4v14l-5-4H3zm13.5 3a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4z')}
     ${sw('setVoice', 'Spoken directions', 'Read out each turn while you drive', 'M12 2a3 3 0 013 3v6a3 3 0 01-6 0V5a3 3 0 013-3zm-7 9h2a5 5 0 0010 0h2a7 7 0 01-6 6.9V21h-2v-3.1A7 7 0 015 11z')}
+    ${sw('setLaneGuide', 'Lane guidance', 'Show which lane to be in at junctions and roundabouts, where lanes are mapped', 'M3 3h2v18H3zm16 0h2v18h-2zM11 21v-9H8l4-6 4 6h-3v9z')}
     ${sw('setQuiet', 'Quiet map while driving', 'Only show fuel, car parks and big landmarks during a route', 'M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7zm0 4.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z')}
     ${sw('setLimit', 'Speed limit sign', 'Show the limit for the road you are on', 'M12 2a10 10 0 110 20 10 10 0 010-20zm0 3a7 7 0 100 14 7 7 0 000-14z')}
   </div>
@@ -687,7 +688,7 @@ setS.innerHTML = `<div class="grab"></div>
   </div>`;
 document.body.appendChild(setS);
 function paintSettings() {
-  $('setCamAlerts').checked = !!D.camAlerts; $('setMobCams').checked = !!D.mobCams; $('setCamSound').checked = D.camSound !== false; $('setLimit').checked = D.limit !== false; $('setQuiet').checked = D.quietNav !== false;
+  $('setCamAlerts').checked = !!D.camAlerts; $('setMobCams').checked = !!D.mobCams; $('setCamSound').checked = D.camSound !== false; $('setLimit').checked = D.limit !== false; $('setQuiet').checked = D.quietNav !== false; $('setLaneGuide').checked = D.laneGuide !== false;
   Object.entries(AVOID).forEach(([id, k]) => { $(id).checked = !!D[k]; });
   const tk = store.get(TT_KEY, ''), tu = store.get('vimap.ttuse.v1', {});
   $('setTKey').value = tk;
@@ -721,6 +722,7 @@ window.viRouteOpts = () => ({ tomtom: store.get(TT_KEY, ''), tolls: !!D.avoidTol
 $('setTKey').onchange = e => { store.set(TT_KEY, e.target.value.trim()); paintSettings(); window.__vimap?.routeOptsChanged?.(); };
 Object.entries(AVOID).forEach(([id, k]) => { $(id).onchange = e => { D[k] = e.target.checked; saveD(); window.__vimap?.routeOptsChanged?.(); }; });
 $('setQuiet').onchange = e => { D.quietNav = e.target.checked; saveD(); applyDetails(); };
+$('setLaneGuide').onchange = e => { D.laneGuide = e.target.checked; saveD(); };
 $('setLimit').onchange = e => { D.limit = e.target.checked; saveD(); applyDetails(); };
 $('setCross').onchange = e => { D.crosshair = e.target.checked; saveD(); };
 $('setSound').onchange = () => { $('soundBtn').click(); setTimeout(paintSettings, 0); };
