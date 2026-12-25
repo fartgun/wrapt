@@ -14,13 +14,17 @@ Pick one from **Map Select** (the style button, or `S` on PC). Styles are groupe
 | Group | Style | Light / dark |
 |---|---|---|
 | Standard | **Standard**: a clean, Google-like map | Auto (follows your device's dark mode), Light, Dark |
+| Standard | **High Contrast**: black map, bright yellow route, bigger lettering and wider roads for driving at night | |
 | Countries | **UK Roads**: OS road-atlas colours, UK route-number shields, Transport typeface, UK sign icons (like the sign 880 speed camera) | |
 | Countries | **USA Roads**: green guide signs, interstate and US route shields, SPEED LIMIT signs, Highway Gothic style lettering | |
 | Countries | **Germany**: yellow and blue direction signs, yellow town signs, DIN lettering | |
+| Countries | **France**: red and yellow road map colours, blue and green direction signs, red-edged town signs, street names like enamel plaques | |
 | Games | **GTA VI**: Bebas Neue labels, pastel badge icons, crosshair cursor and map sounds | Auto (follows sunrise and sunset), Day, Night |
 | Games | **Pixel Quest**: 16-bit RPG map, pixel badges and chiptune sounds | Auto, Day, Night |
 | Games | **Night Drive**: synthwave neon roads, grid sea and synth sounds | Auto, Sunset, Night |
 | Games | **Winter**: snowy town, frosted pines, snow-capped icons and bell sounds | Auto, Day, Night |
+| Drawn | **Paper Atlas**: an old printed atlas on cream paper, with engraved sea and trees and wax seal blips | |
+| Drawn | **Blueprint**: white lines on squared blue paper, with a yellow pencil route | |
 
 The crosshair cursor and map sounds only appear in game styles. Places are tappable in every style.
 

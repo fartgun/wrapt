@@ -22,7 +22,11 @@ const COL = {
   usa: { clear: '#00845a', slow: '#ffc400', heavy: '#e02020', queue: '#7a0c18', edge: '#16181c' },
   ger: { clear: '#00843d', slow: '#ff9500', heavy: '#e0001b', queue: '#7a0014', edge: '#14171a' },
   syn: { clear: '#3dffa0', slow: '#fff14a', heavy: '#ff3b4e', queue: '#a01030', edge: '#120726' },
-  snow: { clear: '#1f9d63', slow: '#ffb000', heavy: '#e8372c', queue: '#7a1020', edge: '#16324f' }
+  snow: { clear: '#1f9d63', slow: '#ffb000', heavy: '#e8372c', queue: '#7a1020', edge: '#16324f' },
+  hc: { clear: '#22e06a', slow: '#ff9d00', heavy: '#ff3030', queue: '#ff4fd8', edge: '#000000' },   // no dark red: it would vanish on black
+  fra: { clear: '#00843d', slow: '#ff9500', heavy: '#e0001b', queue: '#6a0012', edge: '#1c1b19' },
+  paper: { clear: '#2f7d4f', slow: '#e59a1c', heavy: '#c4281c', queue: '#5e0f14', edge: '#33241a' },
+  blue: { clear: '#5fe3a1', slow: '#ffb01f', heavy: '#ff5a4d', queue: '#a80f2e', edge: '#08234a' }
 };
 const DARK_EDGE = { std: '#14171c', snow: '#14213a' };
 const cols = () => { const t = V.T(), c = COL[t.ui] || COL.std; return t.mode === 'dark' && DARK_EDGE[t.ui] ? { ...c, edge: DARK_EDGE[t.ui] } : c; };

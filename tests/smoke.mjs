@@ -24,9 +24,11 @@ const PRESTATYN = { latitude: 53.3366, longitude: -3.4074 };
 const STYLES = [
   { name: 'standard-light', family: 'standard', mode: 'light', ui: 'std', dark: false },
   { name: 'standard-dark',  family: 'standard', mode: 'dark',  ui: 'std', dark: true },
+  { name: 'high-contrast',  family: 'contrast', mode: null,    ui: 'hc',  dark: true },
   { name: 'uk-roads',       family: 'uk',       mode: null,    ui: 'uk',  dark: false },
   { name: 'usa-roads',      family: 'usa',      mode: null,    ui: 'usa', dark: false },
   { name: 'germany',        family: 'germany',  mode: null,    ui: 'ger', dark: false },
+  { name: 'france',         family: 'france',   mode: null,    ui: 'fra', dark: false },
   { name: 'gta6-day',       family: 'gta6',     mode: 'day',   ui: 'gta', dark: false },
   { name: 'gta6-night',     family: 'gta6',     mode: 'night', ui: 'gta', dark: true },
   { name: 'pixel-day',      family: 'pixel',    mode: 'day',   ui: 'px',  dark: false },
@@ -35,6 +37,8 @@ const STYLES = [
   { name: 'nightdrive-night', family: 'nightdrive', mode: 'night', ui: 'syn', dark: true },
   { name: 'winter-day',     family: 'winter',   mode: 'day',   ui: 'snow', dark: false },
   { name: 'winter-night',   family: 'winter',   mode: 'night', ui: 'snow', dark: true },
+  { name: 'paper-atlas',    family: 'atlas',    mode: null,    ui: 'paper', dark: false },
+  { name: 'blueprint',      family: 'blueprint', mode: null,   ui: 'blue', dark: true },
 ];
 const DEVICES = [
   { name: 'phone', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 },
@@ -161,10 +165,11 @@ async function runCase(browser, origin, dev, style) {
   want(st.mode === (style.dark ? 'dark' : 'light'), `expected ${style.dark ? 'dark' : 'light'} mode, got "${st.mode}"`);
   const g = await page.evaluate(() => { const t = window.__vimap.T(), cur = document.getElementById('gtaCursor'), was = cur.hidden; cur.hidden = false;
     const drawn = [...cur.querySelectorAll('svg > g')].filter(e => getComputedStyle(e).display !== 'none').length; cur.hidden = was;
-    return { game: !!t.game, cls: document.body.classList.contains('game'), drawn, icon: (window.viAddMissingImage(window.__vimap.map, 'poi-cafe-cafe', t), window.__vimap.map.hasImage('poi-cafe-cafe')) }; });
+    return { game: !!t.game, cls: document.body.classList.contains('game'), drawn, over: !t.overPattern || window.__vimap.map.hasImage(t.overPattern), icon: (window.viAddMissingImage(window.__vimap.map, 'poi-cafe-cafe', t), window.__vimap.map.hasImage('poi-cafe-cafe')) }; });
   want(g.cls === g.game, `body "game" class is ${g.cls}, but the style's game flag is ${g.game} (it shows the cursor and sound settings)`);
   if (g.game) want(g.drawn === 1, `${g.drawn} crosshair cursors drawn, expected 1`);
   want(g.icon, 'place icons not drawn');
+  want(g.over, 'the paper texture was never loaded, so it draws nothing');
   want(st.layers > 20, `map has only ${st.layers} layers`);
   want(st.route, 'route layer missing from map');
   want(st.search, 'search box not visible');
@@ -750,7 +755,7 @@ async function checkGuides(browser, origin) {
   const body = JSON.stringify({ code: 'Ok', routes: [{ duration: 120, distance: 900, geometry: { type: 'LineString', coordinates: coords },
     legs: [{ duration: 120, distance: 900, steps: [step('depart', 'straight', A, seg(A, J1), 'Ffordd Las', ''), step('turn', 'right', J1, seg(J1, J2), 'Tynewydd Road', 'B5118'),
       step('turn', 'left', J2, seg(J2, E), 'Rhyl Coast Road', 'A548'), step('arrive', 'straight', E, [E, E], '', '')] }] }] });
-  for (const [family, mode, ui] of [['standard', 'dark', 'std'], ['uk', null, 'uk'], ['gta6', 'night', 'gta'], ['pixel', 'day', 'px'], ['nightdrive', 'night', 'syn'], ['winter', 'day', 'snow'], ['usa', null, 'usa'], ['germany', null, 'ger']]) {
+  for (const [family, mode, ui] of [['standard', 'dark', 'std'], ['uk', null, 'uk'], ['gta6', 'night', 'gta'], ['pixel', 'day', 'px'], ['nightdrive', 'night', 'syn'], ['winter', 'day', 'snow'], ['usa', null, 'usa'], ['germany', null, 'ger'], ['contrast', null, 'hc'], ['france', null, 'fra'], ['atlas', null, 'paper'], ['blueprint', null, 'blue']]) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'en-GB', timezoneId: 'Europe/London',
       geolocation: { latitude: A[1], longitude: A[0] }, permissions: ['geolocation'] });
     await mockNetwork(ctx, origin, new Set());
@@ -811,7 +816,7 @@ async function checkLanes(browser, origin) {
       step('exit roundabout', 'slight left', R2, seg(R2, E), 'Coast Road', { bearing_after: 90 }, [{ location: R2 }]),
       step('arrive', 'straight', E, [E, E], '')] }] }] });
   let turnLanes = 'left|through;right';
-  for (const [family, mode, ui] of [['standard', 'light', 'std'], ['uk', null, 'uk'], ['gta6', 'day', 'gta'], ['pixel', 'night', 'px'], ['usa', null, 'usa'], ['germany', null, 'ger'], ['nightdrive', 'night', 'syn'], ['winter', 'day', 'snow']]) {
+  for (const [family, mode, ui] of [['standard', 'light', 'std'], ['uk', null, 'uk'], ['gta6', 'day', 'gta'], ['pixel', 'night', 'px'], ['usa', null, 'usa'], ['germany', null, 'ger'], ['nightdrive', 'night', 'syn'], ['winter', 'day', 'snow'], ['contrast', null, 'hc'], ['france', null, 'fra'], ['atlas', null, 'paper'], ['blueprint', null, 'blue']]) {
     turnLanes = 'left|through;right';
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'en-GB', timezoneId: 'Europe/London',
       geolocation: { latitude: A[1], longitude: A[0] }, permissions: ['geolocation'] });
@@ -1087,7 +1092,7 @@ async function checkTraffic(browser, origin) {
   if (d.slow < 1 || d.clear < 1 || d.shut < 1) problems.push(`traffic not drawn (${JSON.stringify(d)})`);
   if (!await tileShown()) problems.push('Live Traffic missing from Map Details with a key set');
   if (await page.evaluate(() => window.viTraffic.usage()) !== asked.length) problems.push('monthly traffic count does not match the requests made');
-  for (const [fam, mode] of [['uk', null], ['gta6', 'night'], ['pixel', 'day'], ['usa', null], ['germany', null], ['nightdrive', 'night'], ['winter', 'night']]) {
+  for (const [fam, mode] of [['uk', null], ['gta6', 'night'], ['pixel', 'day'], ['usa', null], ['germany', null], ['nightdrive', 'night'], ['winter', 'night'], ['contrast', null], ['france', null], ['atlas', null], ['blueprint', null]]) {
     await page.evaluate(([f, m]) => { localStorage.setItem('vimap.family.v1', JSON.stringify(f)); if (m) localStorage.setItem('vimap.modes.v1', JSON.stringify({ [f]: m })); }, [fam, mode]);
     await page.reload({ waitUntil: 'load' }); await ready(); await page.waitForTimeout(1000);
     d = await drawn(); if (d.slow < 1 || d.shut < 1) problems.push(`${fam}: traffic not drawn (${JSON.stringify(d)})`);
@@ -1133,7 +1138,7 @@ async function checkFonts() {
   }
   // a theme whose font has no glyph folder would draw a map with no labels at all
   const src = await readFile(path.join(ROOT, 'mapstyle.js'), 'utf8');
-  for (const f of new Set([...src.matchAll(/\bfont(?:Bold)?: '([^']+)'/g)].map(m => m[1])))
+  for (const f of new Set([...src.matchAll(/\b(?:font(?:Bold)?|waterFont): '([^']+)'/g)].map(m => m[1])))
     if (!existsSync(path.join(dir, f))) problems.push(`map font "${f}" has no folder in fonts/`);
   return problems;
 }

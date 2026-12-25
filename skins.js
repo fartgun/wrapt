@@ -189,16 +189,19 @@ const usa = {
   voice: { lang: 'en-US', rate: 1, pitch: 0.95, start: d => `Buckle up. Heading to ${d}.`, arrive: d => `You made it. ${d}.` }
 };
 
+// the European warning triangle (Germany, France)
+function warnTri(g, glyph) {
+  g.beginPath(); g.moveTo(16, 4); g.lineTo(29, 26.4); g.lineTo(3, 26.4); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 3.4; g.strokeStyle = '#d4002a'; g.stroke(); g.fillStyle = '#fff'; g.fill();
+  put(g, glyph, '#111', 11.5, 16, 20);
+}
+
 // ---------- Germany ----------
 const ger = {
   darkUi: false, roadSigns: true, iconsFrom: 'uk',   // same European warning signs as the UK set
   // services: blue sign with a white panel and black symbol. Days out: brown tourist signs. Cameras: red warning triangle
   badge(g, S, R, glyph, tint, key) {
     g.scale(R, R);
-    if (WARN.has(key)) {
-      g.beginPath(); g.moveTo(16, 4); g.lineTo(29, 26.4); g.lineTo(3, 26.4); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 3.4; g.strokeStyle = '#d4002a'; g.stroke(); g.fillStyle = '#fff'; g.fill();
-      put(g, glyph, '#111', 11.5, 16, 20); return;
-    }
+    if (WARN.has(key)) { warnTri(g, glyph); return; }
     const brown = OUTDOORS.has(key);
     rr(g, 4, 4.8, 24, 24, 3.4); g.fillStyle = 'rgba(0,0,0,.28)'; g.fill();
     rr(g, 4, 4, 24, 24, 3.4); g.fillStyle = '#fff'; g.fill();
@@ -223,7 +226,178 @@ const ger = {
   voice: { rate: 1, pitch: 0.95, start: d => `Route to ${d}. Have a good trip.`, arrive: d => `Destination reached. ${d}.` }
 };
 
-window.VI_SKINS = { usa, ger, snow, syn };
+// ---------- France ----------
+const FOOD = new Set(['food', 'burger', 'coffee', 'bread', 'icecream', 'cocktail', 'pint']);
+const crossPath = 'M12.2 4h7.6v8.2H28v7.6h-8.2V28h-7.6v-8.2H4v-7.6h8.2z';
+const fra = {
+  darkUi: false, roadSigns: true, iconsFrom: 'uk',
+  // blue service signs, brown for days out, wine red awnings for food and drink, and the green cross outside every pharmacy
+  badge(g, S, R, glyph, tint, key) {
+    g.scale(R, R);
+    if (WARN.has(key)) { warnTri(g, glyph); return; }
+    if (key === 'pill') {
+      const x = new Path2D(crossPath); g.lineJoin = 'round';
+      g.save(); g.translate(0, .9); g.fillStyle = 'rgba(0,0,0,.28)'; g.lineWidth = 3; g.strokeStyle = 'rgba(0,0,0,.28)'; g.stroke(x); g.restore();
+      g.lineWidth = 3; g.strokeStyle = '#fff'; g.stroke(x); g.fillStyle = '#00914d'; g.fill(x);
+      g.lineWidth = 1.3; g.strokeStyle = '#fff'; g.save(); g.translate(3.4, 3.4); g.scale(.79, .79); g.stroke(x); g.restore(); return;
+    }
+    const food = FOOD.has(key);
+    rr(g, 4, 4.9, 24, 24, 5); g.fillStyle = 'rgba(0,0,0,.28)'; g.fill();
+    rr(g, 4, 4, 24, 24, 5); g.fillStyle = '#fff'; g.fill();
+    rr(g, 5.3, 5.3, 21.4, 21.4, 3.8); g.fillStyle = food ? '#8c1c34' : OUTDOORS.has(key) ? '#75451f' : '#0b4da2'; g.fill();
+    if (food) {   // awning: striped, with a scalloped edge
+      for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? '#d8506a' : '#fff'; const x = 7 + i * 3.6; g.fillRect(x, 7, 3.6, 2.4); g.beginPath(); g.arc(x + 1.8, 9.3, 1.8, 0, Math.PI); g.fill(); }
+       put(g, glyph, '#fff', 13.6, 16, 19);
+    } else put(g, glyph, '#fff', 16);
+  },
+  // your blips: enamel house number plaques in the blip's own colour
+  blip: (c, d, light) => { const ink = light ? '#111' : '#fff';
+    return `<svg viewBox="0 0 32 32"><rect x="2" y="3.2" width="28" height="28" rx="6" fill="rgba(0,0,0,.3)"/><rect x="2" y="2" width="28" height="28" rx="6" fill="${light ? '#1c1b19' : '#fff'}"/><rect x="3.4" y="3.4" width="25.2" height="25.2" rx="4.8" fill="${c}"/>` +
+      `<rect x="5.6" y="5.6" width="20.8" height="20.8" rx="3" fill="none" stroke="${ink}" stroke-width="1.1"/><path d="${d}" fill="${ink}" fill-rule="evenodd" transform="translate(8.2 8.2) scale(.65)"/></svg>`; },
+  player: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#0b4da2" stroke="#fff" stroke-width="3"/><path d="${ARROW}" fill="#fff"/></svg>`,
+  // destination: a town sign, white with a red edge, with a chequered flag on it (stops carry their number)
+  waypoint: (c, n) => `<svg viewBox="0 0 34 34"><rect x="15.4" y="22" width="3.2" height="11" rx="1" fill="#6f7378" stroke="#fff" stroke-width=".8"/><rect x="1" y="2.6" width="32" height="21.6" rx="4.4" fill="#fff"/><rect x="3" y="4.6" width="28" height="17.6" rx="2.8" fill="${n ? c : '#fff'}" stroke="${n ? '#fff' : '#d4121a'}" stroke-width="${n ? 1.4 : 2.8}"/>` +
+    (n ? text(n, 'Barlow', 15, 18.8, lightC(c) ? '#111' : '#fff') : '<path d="M10 8.4h14v10H10z" fill="#111"/><path d="M13.5 8.4h3.5v3.33h-3.5zM20.5 8.4H24v3.33h-3.5zM10 11.73h3.5v3.33H10zM17 11.73h3.5v3.33H17zM13.5 15.06h3.5v3.34h-3.5zM20.5 15.06H24v3.34h-3.5z" fill="#fff"/><path d="M10 8.4h14v10H10z" fill="none" stroke="#111" stroke-width=".9"/>') + '</svg>',
+  turn: () => ({ fill: '#ffffff', cas: '#1c1b19' }),
+  shield(id) {
+    if (id === 'shield-town') return plate('#ffffff', '#ffffff', '#d4121a', 5);
+    if (id === 'shield-m') return sign(30, 26, g => { rr(g, .6, .6, 28.8, 24.8, 5); g.fillStyle = '#fff'; g.fill(); rr(g, 1.6, 1.6, 26.8, 22.8, 4.2); g.fillStyle = '#0b4da2'; g.fill(); rr(g, 4, 4, 22, 18, 2.6); g.fillStyle = '#fff'; g.fill(); rr(g, 5, 5, 20, 16, 1.8); g.fillStyle = '#d4121a'; g.fill(); }, [[10, 20]], [[9, 17]], [7, 6, 23, 20]);   // autoroute: red number on a blue panel
+    return id === 'shield-b' ? plate('#ffdd3c', '#1c1b19', '#ffdd3c', 4) : plate('#d4121a', '#ffffff', '#ffffff', 4);   // D roads yellow, N roads red
+  },
+  voice: { rate: 1, pitch: 1, start: d => `En route to ${d}.`, arrive: d => `Voilà. You have arrived at ${d}.` }
+};
+
+// ---------- High Contrast ----------
+// black tiles with a white edge, one bright symbol: nothing that glows more than it has to
+const hc = {
+  darkUi: true,
+  badge(g, S, R, glyph, tint, key) {
+    g.scale(R, R);
+    const warn = WARN.has(key), sq = () => rr(g, 3, 3, 26, 26, 7);
+    sq(); g.lineWidth = 5; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = warn ? '#ffe100' : '#000'; g.fill();
+    g.lineWidth = 2; g.strokeStyle = warn ? '#000' : '#fff'; rr(g, 4, 4, 24, 24, 6); g.stroke();
+    put(g, glyph, warn ? '#000' : tint[0], 17.5);
+  },
+  blip: (c, d) => { const k = c.toLowerCase() === '#111111' ? '#000000' : c;
+    return `<svg viewBox="0 0 32 32"><rect x=".8" y=".8" width="30.4" height="30.4" rx="9" fill="#000"/><rect x="2.8" y="2.8" width="26.4" height="26.4" rx="7" fill="${k}" stroke="#fff" stroke-width="2.2"/><path d="${d}" fill="${lightC(k) ? '#000' : '#fff'}" fill-rule="evenodd" transform="translate(7.4 7.4) scale(.717)"/></svg>`; },
+  player: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19.4" fill="#000"/><circle cx="20" cy="20" r="17" fill="#fff"/><path d="${ARROW}" fill="#000" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+  waypoint: (c, n) => `<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="16.6" fill="#000"/><circle cx="17" cy="17" r="14.6" fill="#fff"/>` +
+    (n ? `<circle cx="17" cy="17" r="12.2" fill="${c}"/>` + text(n, 'Atkinson Next', 17, 23, lightC(c) ? '#000' : '#fff') : `<circle cx="17" cy="17" r="11.4" fill="#000"/><circle cx="17" cy="17" r="6.6" fill="${c}"/>`) + '</svg>',
+  ring: c => `<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="#000" stroke-width="10"/><circle cx="32" cy="32" r="26" fill="none" stroke="${c}" stroke-width="5"/></svg>`,
+  turn: () => ({ fill: '#ffffff', cas: '#000000' }),
+  icons: {
+    sig: '<svg viewBox="0 0 24 24"><rect x="6" y="1" width="12" height="22" rx="5" fill="#000" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="6.4" r="2.5" fill="#ff5a5a"/><circle cx="12" cy="12" r="2.5" fill="#ffe100"/><circle cx="12" cy="17.6" r="2.5" fill="#3dff8f"/></svg>',
+    round: '<svg viewBox="0 0 24 24"><path d="M12 4.4a7.6 7.6 0 107.2 5.2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M15 9.8l4.4.6.8-4.2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  },
+  shield(id) {   // motorways white, main roads yellow, the rest outlined
+    if (id === 'shield-town') return null;
+    return id === 'shield-m' ? plate('#000000', '#ffffff', '#7cc8ff', 5) : id === 'shield-b' ? plate('#000000', '#000000', '#bdbdbd', 5) : plate('#000000', '#000000', '#ffe100', 5);
+  },
+  voice: { rate: 0.97, pitch: 1, start: d => `Starting route to ${d}.`, arrive: d => `You have arrived at ${d}.` }
+};
+
+// ---------- Paper Atlas ----------
+const INK = '#33241a', PAPER = '#fbf3dc';
+// a place's own colour, dulled to look like old printing ink
+const inked = c => { const n = parseInt(c.slice(1), 16), k = [60, 36, 20]; return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v, i) => Math.round(v * .62 + k[i] * .38).toString(16).padStart(2, '0')).join(''); };
+// wax seal edge: a circle that wobbles a little (centred on 17,17)
+const SEAL = r => { let p = ''; for (let i = 0; i < 24; i++) { const a = i / 24 * 2 * Math.PI, q = r + Math.sin(i * 2.4) * .75; p += `${i ? 'L' : 'M'}${(17 + q * Math.cos(a)).toFixed(1)} ${(17 + q * Math.sin(a)).toFixed(1)}`; } return p + 'Z'; };
+// the same scatter every time, so the paper doesn't change between visits
+const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+const paper = {
+  darkUi: false,
+  // printed stamps: a cream disc with a fine double ring and the symbol in dull ink
+  badge(g, S, R, glyph, tint, key) {
+    g.scale(R, R);
+    const k = inked(WARN.has(key) ? '#d4121a' : tint[1]);
+    g.beginPath(); g.arc(16, 16.8, 13.4, 0, 7); g.fillStyle = 'rgba(60,36,20,.3)'; g.fill();
+    g.beginPath(); g.arc(16, 16, 13.4, 0, 7); g.fillStyle = PAPER; g.fill();
+    g.beginPath(); g.arc(16, 16, 12.6, 0, 7); g.lineWidth = 1.5; g.strokeStyle = k; g.stroke();
+    g.beginPath(); g.arc(16, 16, 10.6, 0, 7); g.lineWidth = .6; g.stroke();
+    put(g, glyph, k, 14);
+  },
+  // your blips: wax seals
+  blip: (c, d, light) => { const ink = light ? INK : '#fff';
+    return `<svg viewBox="0 0 34 34"><path d="${SEAL(15)}" fill="rgba(60,36,20,.35)" transform="translate(0 1.3)"/><path d="${SEAL(15)}" fill="${c}" stroke="${light ? INK : PAPER}" stroke-width="1.1"/><circle cx="17" cy="17" r="11.4" fill="#000" fill-opacity=".1" stroke="${ink}" stroke-opacity=".55" stroke-width=".9"/>` +
+      `<path d="${d}" fill="${ink}" fill-rule="evenodd" transform="translate(9 9) scale(.667)"/></svg>`; },
+  // you: a compass needle in a brass case
+  player: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.6" fill="${INK}"/><circle cx="20" cy="20" r="17" fill="#c99a3e"/><circle cx="20" cy="20" r="14.4" fill="${PAPER}" stroke="${INK}" stroke-width="1"/><path d="M20 6.6l5.4 13.4-5.4-1.6z" fill="#8f1d1d"/><path d="M20 6.6l-5.4 13.4 5.4-1.6z" fill="#c9372c"/><path d="M20 33.4l5.4-13.4-5.4-1.6-5.4 1.6z" fill="${INK}"/><circle cx="20" cy="19.6" r="1.8" fill="#c99a3e" stroke="${INK}" stroke-width=".7"/></svg>`,
+  // destination: X marks the spot (stops are numbered seals)
+  waypoint: (c, n) => n ? `<svg viewBox="0 0 34 34"><path d="${SEAL(15.4)}" fill="${c}" stroke="${PAPER}" stroke-width="1.6"/>${text(n, 'Alegreya', 18, 22.8, lightC(c) ? INK : '#fff')}</svg>`
+    : `<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="15.6" fill="${PAPER}" stroke="${INK}" stroke-width="1.4"/><circle cx="17" cy="17" r="13" fill="none" stroke="${INK}" stroke-width=".7" stroke-dasharray="2 1.4"/><path d="M10.4 9.8c4 3.6 8.6 9 13 14.6M23.8 10c-4.6 4-9 9-13.2 14.2" fill="none" stroke="#b3201c" stroke-width="4" stroke-linecap="round"/></svg>`,
+  ring: c => `<svg viewBox="0 0 64 64"><g fill="none"><circle cx="32" cy="32" r="26" stroke="${PAPER}" stroke-width="8"/><circle cx="32" cy="32" r="26" stroke="${c}" stroke-width="3.4"/><circle cx="32" cy="32" r="21.6" stroke="${INK}" stroke-width="1.1" stroke-dasharray="3 2.4"/></g></svg>`,
+  turn: () => ({ fill: '#fffaf0', cas: INK }),
+  icons: {
+    sig: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${PAPER}" stroke="${INK}" stroke-width="1.3"/><rect x="8.2" y="4" width="7.6" height="16" rx="3.4" fill="${INK}"/><circle cx="12" cy="7.6" r="1.7" fill="#d8503f"/><circle cx="12" cy="12" r="1.7" fill="#e9b93f"/><circle cx="12" cy="16.4" r="1.7" fill="#7fb06a"/></svg>`,
+    round: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="${PAPER}" stroke="${INK}" stroke-width="1.3"/><path d="M12 6a6 6 0 105.7 4.2" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/><path d="M14.4 10.2l3.4.4.6-3.3" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  },
+  shield(id) {
+    return id === 'shield-m' ? plate('#a83232', PAPER, PAPER, 3) : id === 'shield-b' ? plate(PAPER, PAPER, '#7d5a1c', 3) : plate('#4c6a3c', PAPER, PAPER, 3);
+  },
+  pattern(t, id) {
+    const S = 256, [c, g] = canvas(S, S), rnd = seeded(77);
+    if (id === 'pat-paper-grain') {   // fibres and foxing, faint enough to read through
+      for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '110,78,40' : '255,250,232'},${(.05 + rnd() * .1).toFixed(3)})`; g.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 2, 1 + rnd() * 2); }
+      g.lineWidth = 1; for (let i = 0; i < 46; i++) { const x = 12 + rnd() * (S - 40), y = 12 + rnd() * (S - 24); g.strokeStyle = `rgba(110,78,40,${(.06 + rnd() * .08).toFixed(3)})`; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 8 * rnd(), y + 6 * rnd() - 3, x + 6 + 14 * rnd(), y + 10 * rnd() - 5); g.stroke(); }
+    } else if (id === 'pat-paper-sea') {   // engraved ripples
+      g.strokeStyle = 'rgba(47,96,99,.42)'; g.lineWidth = 1.5; g.lineCap = 'round';
+      const wave = (x, y) => { g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 3; k++) g.quadraticCurveTo(x + 7 + k * 14, y - 7, x + 14 + k * 14, y); g.stroke(); };
+      for (let r = 0; r < 4; r++) for (let q = 0; q < 2; q++) wave(20 + q * 128 + (r % 2) * 64, 36 + r * 64);
+    } else {   // round engraved trees with a shaded side
+      const tree = (x, y, k) => { g.save(); g.translate(x, y); g.scale(k, k); g.strokeStyle = 'rgba(66,78,34,.75)'; g.lineWidth = 1.7; g.beginPath(); g.arc(0, 0, 9, 0, 7); g.fillStyle = '#b4c07f'; g.fill(); g.stroke();
+        g.beginPath(); for (const d of [2, 5]) { const h = Math.sqrt(81 - d * d) * .8; g.moveTo(d, -h); g.lineTo(d, h); } g.lineWidth = 1.2; g.stroke(); g.beginPath(); g.moveTo(0, 9); g.lineTo(0, 15); g.lineWidth = 2; g.stroke(); g.restore(); };
+      for (const [x, y, k] of [[34, 40, 1], [98, 24, .8], [160, 52, 1.05], [222, 30, .85], [64, 104, .9], [128, 112, 1], [196, 100, .9], [28, 168, 1], [92, 176, .85], [156, 164, .95], [226, 170, 1], [60, 230, .9], [124, 226, 1], [190, 232, .85]]) tree(x, y, k);
+    }
+    return image(c, g);
+  },
+  voice: { rate: 0.95, pitch: 0.95, start: d => `The route to ${d} is charted. Safe travels.`, arrive: d => `X marks the spot. You have arrived at ${d}.` }
+};
+
+// ---------- Blueprint ----------
+const CYAN = '#0e3768';
+const blue = {
+  darkUi: true,
+  // drawing symbols: a white ring on blue with four short centre marks
+  badge(g, S, R, glyph, tint, key) {
+    g.scale(R, R);
+    const k = WARN.has(key) ? '#ffd21f' : '#fff';
+    g.beginPath(); g.arc(16, 16, 13.8, 0, 7); g.fillStyle = CYAN; g.fill();
+    g.lineWidth = 1.5; g.strokeStyle = k; g.beginPath(); g.arc(16, 16, 12, 0, 7); g.stroke();
+    g.beginPath(); for (const [x, y, u, v] of [[16, .8, 16, 5.6], [16, 26.4, 16, 31.2], [.8, 16, 5.6, 16], [26.4, 16, 31.2, 16]]) { g.moveTo(x, y); g.lineTo(u, v); } g.lineWidth = 1.3; g.stroke();
+    put(g, glyph, WARN.has(key) ? '#ffd21f' : tint[0], 14);
+  },
+  // your blips: colour tiles with corner marks, like a dimensioned part
+  blip: (c, d, light) => { const k = c.toLowerCase() === '#111111' ? CYAN : c;
+    return `<svg viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" fill="${CYAN}"/><path d="M2 8V2h6M24 2h6v6M30 24v6h-6M8 30H2v-6" fill="none" stroke="#fff" stroke-width="1.5"/><rect x="5" y="5" width="22" height="22" fill="${k}" stroke="#fff" stroke-width="1"/><path d="${d}" fill="${light ? CYAN : '#fff'}" fill-rule="evenodd" transform="translate(8 8) scale(.667)"/></svg>`; },
+  player: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.4" fill="${CYAN}"/><circle cx="20" cy="20" r="16.4" fill="#fff"/><circle cx="20" cy="20" r="14.2" fill="none" stroke="${CYAN}" stroke-width=".8"/><path d="${ARROW}" fill="${CYAN}"/></svg>`,
+  // destination: the quartered circle that marks a datum on a drawing (stops are numbered balloons)
+  waypoint: (c, n) => `<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="13.6" fill="${CYAN}"/><path d="M17 .6v32.8M.6 17h32.8" stroke="${CYAN}" stroke-width="4"/><path d="M17 1v32M1 17h32" stroke="#fff" stroke-width="1.5"/>` +
+    (n ? `<circle cx="17" cy="17" r="11.4" fill="${c}" stroke="#fff" stroke-width="1.6"/>${text(n, 'Wrapt Draft', 16, 22.6, lightC(c) ? CYAN : '#fff')}` : `<circle cx="17" cy="17" r="11" fill="#fff"/><path d="M17 17V6A11 11 0 0128 17zM17 17v11A11 11 0 016 17z" fill="${c}"/><circle cx="17" cy="17" r="11" fill="none" stroke="${CYAN}" stroke-width="1.2"/>`) + '</svg>',
+  ring: c => `<svg viewBox="0 0 64 64"><g fill="none"><circle cx="32" cy="32" r="24" stroke="${CYAN}" stroke-width="7"/><path d="M32 0v14M32 50v14M0 32h14M50 32h14" stroke="${CYAN}" stroke-width="6"/><circle cx="32" cy="32" r="24" stroke="${c}" stroke-width="2.6" stroke-dasharray="9 3.57"/><path d="M32 1v12M32 51v12M1 32h12M51 32h12" stroke="${c}" stroke-width="2.4"/></g></svg>`,
+  turn: () => ({ fill: '#ffffff', cas: '#08234a' }),
+  icons: {
+    sig: `<svg viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" fill="${CYAN}" stroke="#fff" stroke-width="1.4"/><circle cx="12" cy="6.6" r="2.1" fill="#ff7a6b"/><circle cx="12" cy="12" r="2.1" fill="#ffd21f"/><circle cx="12" cy="17.4" r="2.1" fill="#6fe8ac"/></svg>`,
+    round: `<svg viewBox="0 0 24 24"><rect x="1.5" y="1.5" width="21" height="21" fill="${CYAN}" stroke="#fff" stroke-width="1.4"/><path d="M12 6.6a5.4 5.4 0 105.1 3.8" fill="none" stroke="#fff" stroke-width="2"/><path d="M14.2 10.4l3 .5.6-3" fill="none" stroke="#fff" stroke-width="2"/></svg>`
+  },
+  shield(id) {
+    return id === 'shield-m' ? plate('#ffffff', CYAN, CYAN, 1.6) : id === 'shield-b' ? plate(CYAN, CYAN, '#a9cdf2', 1.6) : plate('#1f62b3', CYAN, '#ffffff', 1.6);
+  },
+  pattern(t, id) {
+    const S = 128, [c, g] = canvas(S, S);
+    if (id === 'pat-blue-grid') {   // squared paper: a heavier line every fourth square
+      for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(214,233,255,${i ? .15 : .34})`; g.fillRect(i * 32, 0, 2, S); g.fillRect(0, i * 32, S, 2); }
+    } else {   // hatching: one way for the sea, dotted the other way for woods
+      g.strokeStyle = id === 'pat-blue-sea' ? 'rgba(150,196,242,.3)' : 'rgba(170,220,200,.5)'; g.lineWidth = 1.5; if (id !== 'pat-blue-sea') g.setLineDash([5.657, 5.657]);
+      const k = id === 'pat-blue-sea' ? 32 : 16; g.beginPath();
+      for (let i = -S; i <= S; i += k) { if (id === 'pat-blue-sea') { g.moveTo(i, S); g.lineTo(i + S, 0); } else { g.moveTo(i, 0); g.lineTo(i + S, S); } }
+      g.stroke();
+    }
+    return image(c, g);
+  },
+  voice: { rate: 1, pitch: 0.92, start: d => `Plan approved. Heading to ${d}.`, arrive: d => `Plan complete. You have arrived at ${d}.` }
+};
+
+window.VI_SKINS = { usa, ger, snow, syn, fra, hc, paper, blue };
 
 // each skin's cursor sits in the shared cursor element; skins.css shows the one that matches the style
 const box = document.querySelector('#gtaCursor svg');

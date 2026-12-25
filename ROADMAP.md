@@ -20,7 +20,7 @@ Simulated drives and the smoke test pass; these depend on a real phone, car and 
 - Phone on its side while driving
 - Lane arrows: Queensferry, or the A483 roundabouts in Chester (nothing shows around Rhyl and Rhuddlan, lanes aren't mapped there yet)
 - Live traffic with a real TomTom key: colours match the road, each direction on its own (left) side, queues easy to see on your own route
-- New styles (Winter, Night Drive, USA Roads, Germany): easy to read in daylight and at night, sounds and voices suit them
+- New styles (Winter, Night Drive, USA Roads, Germany, High Contrast, France, Paper Atlas, Blueprint): easy to read in daylight and at night, sounds and voices suit them
 - Saved places on a few Prestatyn businesses
 
 ## Tried, can't do
@@ -50,10 +50,10 @@ PC:
 - Possible mobile cameras outside Wales: each English and Scottish safety camera partnership publishes its own site list in its own format, so add them one at a time (Cheshire first, nearest to Prestatyn), each with a fetcher in the weekly cams workflow
 - Android Auto and Apple CarPlay (native app + Google/Apple navigation approval)
 - Play Store release of the Android app (needs a paid developer account, a proper signing key and 12 testers for 14 days). Griffin uses the test APK for now.
-- More map styles: France, and more ideas (Blueprint, Paper Atlas, High Contrast Night)
 - Better hard-address lookup (paid UK address data, like PostTag uses)
 
 ## Done
+- Four more map styles: High Contrast (black map for night driving, bigger text, wider roads), France, Paper Atlas and Blueprint.
 - Test and bug-fix pass (Dec 2026), with simulated drives on real routes: trips back to where you started no longer "arrive" before setting off; a stop on a dead end isn't skipped; START appears when the destination was picked before GPS locked on; ended routes don't come back; a camera warns again when you pass it later; distances to turns follow the road; the map isn't redrawn while parked and no longer rebuilds itself mid-drive; opens quickly on weak signal; phone on its side fixed.
 - Spoken turn-by-turn directions, with a switch and voice choice in Settings and a mute button while driving
 - Android app for Griffin's own phone (full screen, in `android/`, built by GitHub Actions as a test release), which opens map links from other apps
