@@ -1,5 +1,5 @@
 // Skins: everything a map style draws apart from the map itself, for the styles that came after
-// Pixel Quest. One entry per ui: place badges, blips, player, waypoint, cursor, bubble icons,
+// Pixel Quest. Anything a skin leaves out falls back to the standard look. One entry per ui: place badges, blips, player, waypoint, cursor, bubble icons,
 // map textures, sounds and voice. app.js, mapstyle.js, gta.js, places.js and voice.js look here first.
 // To add a style: theme + family in mapstyle.js, an entry here, and its look in skins.css.
 (function () {
@@ -133,9 +133,99 @@ const syn = {
   voice: { rate: 1.03, pitch: 0.8, start: d => `Engines on. Night drive to ${d}.`, arrive: d => `End of the line. You have reached ${d}.` }
 };
 
-window.VI_SKINS = { snow, syn };
+// ---------- USA Roads ----------
+// place signs like the ones by the highway: blue for services, brown for days out, yellow diamonds for warnings
+const OUTDOORS = new Set(['star', 'tree', 'castle', 'monument', 'umbrella', 'camera', 'paw', 'flag', 'ball', 'film', 'anchor', 'bike']);
+const WARN = new Set(['speedcam', 'mobcam']);
+const rr = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+const put = (g, glyph, col, size, cx = 16, cy = 16) => { g.save(); g.translate(cx - size / 2, cy - size / 2); g.scale(size / 24, size / 24); g.fillStyle = col; g.fill(glyph, 'evenodd'); g.restore(); };
+const diamond = 'M14.2 2.7a2.6 2.6 0 013.6 0L29.3 14.2a2.6 2.6 0 010 3.6L17.8 29.3a2.6 2.6 0 01-3.6 0L2.7 17.8a2.6 2.6 0 010-3.6z';
+const octagon = r => [0, 1, 2, 3, 4, 5, 6, 7].map(i => { const a = (i * 45 + 22.5) * Math.PI / 180; return `${i ? 'L' : 'M'}${(17 + r * Math.cos(a)).toFixed(1)} ${(17 + r * Math.sin(a)).toFixed(1)}`; }).join('') + 'Z';
+// a road number sign that stretches to fit its number: draw at 2x, stretch only the plain parts
+function sign(w, h, draw, stretchX, stretchY, content) {
+  const R = 2, [c, g] = canvas(w * R, h * R); g.scale(R, R); g.lineJoin = 'round'; draw(g);
+  const x2 = a => a.map(v => Array.isArray(v) ? v.map(n => n * R) : v * R);
+  return { img: image(c, g), opts: { pixelRatio: R, stretchX: x2(stretchX), stretchY: x2(stretchY), content: x2(content) } };
+}
+const plate = (fill, edge, line, r = 4) => sign(26, 24, g => { rr(g, 1, 1, 24, 22, r); g.fillStyle = edge; g.fill(); rr(g, 2, 2, 22, 20, r - 1); g.fillStyle = fill; g.fill(); g.lineWidth = 1.4; g.strokeStyle = line; rr(g, 3, 3, 20, 18, r - 1.4); g.stroke(); }, [[8, 18]], [[8, 16]], [5, 4.5, 21, 19.5]);
+const usa = {
+  darkUi: false,
+  badge(g, S, R, glyph, tint, key) {
+    g.scale(R, R);
+    if (WARN.has(key)) {
+      const d = new Path2D(diamond); g.fillStyle = '#ffcd00'; g.fill(d); g.lineWidth = 1.6; g.strokeStyle = '#111'; g.save(); g.translate(1.6, 1.6); g.scale(.9, .9); g.stroke(d); g.restore();
+      put(g, glyph, '#111', 14); return;
+    }
+    rr(g, 3.5, 4.5, 25, 25, 4); g.fillStyle = 'rgba(0,0,0,.28)'; g.fill();
+    rr(g, 3.5, 3.5, 25, 25, 4); g.fillStyle = '#fff'; g.fill();
+    rr(g, 5, 5, 22, 22, 3); g.fillStyle = OUTDOORS.has(key) ? '#6b3f1d' : '#0b4ea2'; g.fill();
+    put(g, glyph, '#fff', 16);
+  },
+  // your blips: warning-sign diamonds in the blip's own colour
+  blip: (c, d, light) => { const ink = light ? '#111' : '#fff';
+    return `<svg viewBox="0 0 32 32"><path d="${diamond}" transform="translate(0 1.2)" fill="rgba(0,0,0,.3)"/><path d="${diamond}" fill="${c}" stroke="#fff" stroke-width="1"/><path d="${diamond}" fill="none" stroke="${ink}" stroke-width="1.5" transform="translate(2.1 2.1) scale(.87)"/>` +
+      `<path d="${d}" fill="${ink}" fill-rule="evenodd" transform="translate(9 9) scale(.583)"/></svg>`; },
+  player: `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#006747" stroke="#fff" stroke-width="3"/><path d="${ARROW}" fill="#fff"/></svg>`,
+  // destination: a stop sign (stops are numbered signs in their leg's colour)
+  waypoint: (c, n) => `<svg viewBox="0 0 34 34"><path d="${octagon(16.4)}" fill="#fff"/><path d="${octagon(14.6)}" fill="${n ? c : '#c1121f'}"/>` +
+    (n ? text(n, 'Overpass', 16, 22.8, lightC(c) ? '#111' : '#fff') : text('STOP', 'Overpass', 9.4, 20.6, '#fff')) + '</svg>',
+  turn: () => ({ fill: '#ffffff', cas: '#111111' }),
+  icons: {
+    sig: `<svg viewBox="0 0 32 32"><path d="${diamond}" fill="#ffcd00"/><path d="${diamond}" fill="none" stroke="#111" stroke-width="1.6" transform="translate(1.6 1.6) scale(.9)"/><rect x="12" y="7.4" width="8" height="17.2" rx="2.4" fill="#111"/><circle cx="16" cy="11.2" r="2" fill="#e5383b"/><circle cx="16" cy="16" r="2" fill="#ffcd00"/><circle cx="16" cy="20.8" r="2" fill="#2dc653"/></svg>`,
+    round: `<svg viewBox="0 0 32 32"><path d="${diamond}" fill="#ffcd00"/><path d="${diamond}" fill="none" stroke="#111" stroke-width="1.6" transform="translate(1.6 1.6) scale(.9)"/><path d="M16 10.4a5.6 5.6 0 105.4 4" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round"/><path d="M18.4 14.4l3.2.5.6-3.2" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+  },
+  shield(id) {
+    if (id === 'shield-town') return plate('#006747', '#006747', '#ffffff');
+    if (id === 'shield-m') {   // interstate: blue shield, red band across the top
+      const body = new Path2D('M4 2.5C7.5 4.4 11.5 4 15 2C18.5 4 22.5 4.4 26 2.5C28.6 6 29.3 10 28.4 14.4C27.3 20.4 21.5 24.4 15 27.5C8.5 24.4 2.7 20.4 1.6 14.4C.7 10 1.4 6 4 2.5Z');
+      return sign(30, 29, g => { g.fillStyle = '#fff'; g.fill(body); g.lineWidth = 1; g.strokeStyle = '#123'; g.stroke(body); g.save(); g.translate(1.5, 1.4); g.scale(.9, .9); g.clip(body); g.fillStyle = '#1f4e9e'; g.fillRect(0, 0, 32, 32); g.fillStyle = '#c0273a'; g.fillRect(0, 0, 32, 7); g.fillStyle = '#fff'; g.fillRect(0, 7, 32, 1.3); g.restore(); },
+        [[9, 13], [17, 21]], [[12, 16]], [6, 9, 24, 21.5]);
+    }
+    if (id === 'shield-b') return sign(28, 24, g => { g.beginPath(); g.ellipse(14, 12, 13, 11, 0, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 1.8; g.strokeStyle = '#111'; g.stroke(); }, [[12, 16]], [[11, 13]], [5, 5, 23, 19]);
+    // US route: white shield on a black plate
+    const us = new Path2D('M5.4 3.6C8.4 5 11.6 4.8 15 3.2C18.4 4.8 21.6 5 24.6 3.6L27 7.2C25.6 10 26 12.4 27 15.2C27.4 19.6 23 22 19.4 22.6C17.4 23 16 23.6 15 24.8C14 23.6 12.6 23 10.6 22.6C7 22 2.6 19.6 3 15.2C4 12.4 4.4 10 3 7.2Z');
+    return sign(30, 28, g => { rr(g, .8, .8, 28.4, 26.4, 3.4); g.fillStyle = '#111'; g.fill(); g.fillStyle = '#fff'; g.fill(us); }, [[9, 13], [17, 21]], [[11, 15]], [6, 6.5, 24, 21]);
+  },
+  voice: { lang: 'en-US', rate: 1, pitch: 0.95, start: d => `Buckle up. Heading to ${d}.`, arrive: d => `You made it. ${d}.` }
+};
+
+// ---------- Germany ----------
+const ger = {
+  darkUi: false, roadSigns: true, iconsFrom: 'uk',   // same European warning signs as the UK set
+  // services: blue sign with a white panel and black symbol. Days out: brown tourist signs. Cameras: red warning triangle
+  badge(g, S, R, glyph, tint, key) {
+    g.scale(R, R);
+    if (WARN.has(key)) {
+      g.beginPath(); g.moveTo(16, 4); g.lineTo(29, 26.4); g.lineTo(3, 26.4); g.closePath(); g.lineJoin = 'round'; g.lineWidth = 5; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 3.4; g.strokeStyle = '#d4002a'; g.stroke(); g.fillStyle = '#fff'; g.fill();
+      put(g, glyph, '#111', 11.5, 16, 20); return;
+    }
+    const brown = OUTDOORS.has(key);
+    rr(g, 4, 4.8, 24, 24, 3.4); g.fillStyle = 'rgba(0,0,0,.28)'; g.fill();
+    rr(g, 4, 4, 24, 24, 3.4); g.fillStyle = '#fff'; g.fill();
+    rr(g, 5, 5, 22, 22, 2.8); g.fillStyle = brown ? '#7a4a21' : '#0a57a4'; g.fill();
+    if (!brown) { rr(g, 7.4, 7.4, 17.2, 17.2, 1.2); g.fillStyle = '#fff'; g.fill(); }
+    put(g, glyph, brown ? '#fff' : '#111', brown ? 16 : 14);
+  },
+  blip: (c, d) => `<svg viewBox="0 0 32 32"><rect x="2.5" y="3.7" width="27" height="27" rx="4" fill="rgba(0,0,0,.3)"/><rect x="2.5" y="2.5" width="27" height="27" rx="4" fill="#fff"/><rect x="3.7" y="3.7" width="24.6" height="24.6" rx="3" fill="${c.toLowerCase() === '#ffffff' ? '#8d9089' : c}"/>` +
+    `<rect x="6.9" y="6.9" width="18.2" height="18.2" rx="1.4" fill="#fff"/><path d="${d}" fill="#111" fill-rule="evenodd" transform="translate(8.6 8.6) scale(.617)"/></svg>`,
+  // destination: a yellow town sign on a post (stops carry their number)
+  waypoint: (c, n) => `<svg viewBox="0 0 34 34"><rect x="15.4" y="22" width="3.2" height="11" rx="1" fill="#6f7378" stroke="#fff" stroke-width=".8"/><rect x="1.5" y="3" width="31" height="21" rx="3.4" fill="${n ? '#fff' : '#ffcc00'}" stroke="#fff" stroke-width="1"/><rect x="3" y="4.5" width="28" height="18" rx="2.2" fill="${n ? c : '#ffcc00'}" stroke="${n ? '#fff' : '#111'}" stroke-width="1.6"/>` +
+    (n ? text(n, 'DINish', 15, 19, lightC(c) ? '#111' : '#fff') : '<path d="M12.6 8v11.4M12.6 8.6h9.6l-2.2 3 2.2 3h-9.6z" fill="#111" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/>') + '</svg>',
+  turn: () => ({ fill: '#ffffff', cas: '#111111' }),
+  shield(id) {
+    if (id === 'shield-town') return plate('#ffcc00', '#ffcc00', '#111111');
+    if (id === 'shield-m') {   // Autobahn: blue hexagon with a white line round it
+      const hex = (g, k) => { g.beginPath(); g.moveTo(8 + k * .4, 1 + k); g.lineTo(24 - k * .4, 1 + k); g.lineTo(31 - k * 1.2, 12); g.lineTo(24 - k * .4, 23 - k); g.lineTo(8 + k * .4, 23 - k); g.lineTo(1 + k * 1.2, 12); g.closePath(); };
+      return sign(32, 24, g => { hex(g, 0); g.fillStyle = '#0a57a4'; g.fill(); hex(g, 2); g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke(); }, [[13, 19]], [[11, 13]], [6.5, 4.5, 25.5, 19.5]);
+    }
+    return id === 'shield-b' ? plate('#ffffff', '#ffffff', '#111111', 3.4) : plate('#ffcc00', '#ffcc00', '#111111', 3.4);
+  },
+  voice: { rate: 1, pitch: 0.95, start: d => `Route to ${d}. Have a good trip.`, arrive: d => `Destination reached. ${d}.` }
+};
+
+window.VI_SKINS = { usa, ger, snow, syn };
 
 // each skin's cursor sits in the shared cursor element; skins.css shows the one that matches the style
 const box = document.querySelector('#gtaCursor svg');
-if (box) for (const [ui, s] of Object.entries(window.VI_SKINS)) box.insertAdjacentHTML('beforeend', `<g class="skc skc-${ui}">${s.cursor}</g>`);
+if (box) for (const [ui, s] of Object.entries(window.VI_SKINS)) if (s.cursor) box.insertAdjacentHTML('beforeend', `<g class="skc skc-${ui}">${s.cursor}</g>`);
 })();

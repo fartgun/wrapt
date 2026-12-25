@@ -104,6 +104,7 @@ const BLIP_TYPES = {
 const BLIP_COLOURS = ['#23f0d7', '#7cc8ff', '#1a73e8', '#6fe3a0', '#188038', '#ffd84d', '#ffb25c', '#e8710a', '#ff9ec7', '#e52b6f', '#d93025', '#c3a6ff', '#5e35b1', '#ffffff', '#5f6368', '#111111'];
 const isLight = c => { const n = parseInt(c.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (r * 299 + g * 587 + b * 114) / 1000 > 150; };
 const skin = ui => window.VI_SKINS?.[ui];               // styles whose markers and icons live in skins.js
+const roadSigns = ui => ui === 'uk' || !!skin(ui)?.roadSigns;   // turn board and bubbles coloured by road type, like the real signs
 const isGame = ui => VI_THEMES.some(t => t.ui === ui && t.game);   // game styles: cursor, sounds, always the arrow player
 const blipSvg = (t, colour) => {
   const b = BLIP_TYPES[t] || BLIP_TYPES.star, d = (window.VI_GLYPH || {})[b.glyph] || '';
@@ -114,7 +115,7 @@ const blipSvg = (t, colour) => {
       `<path d="${d}" fill="${ink}" fill-rule="evenodd" transform="translate(8 8) scale(.667)" shape-rendering="auto"/></svg>`;
   }
   const sk = skin(document.body.dataset.ui);
-  if (sk) { const c = colour || b.gta; return sk.blip(c, d, isLight(c)); }
+  if (sk) { const c = colour || (T().game ? b.gta : b.uk); return sk.blip(c, d, isLight(c)); }
   if (document.body.dataset.ui !== 'gta') {
     const c = colour || b.uk, ink = colour && isLight(colour) ? '#111' : '#fff';
     return `<svg viewBox="0 0 32 32"><circle cx="16" cy="17" r="14" fill="rgba(0,0,0,.28)"/><circle cx="16" cy="16" r="14" fill="${colour && colour.toLowerCase() === '#ffffff' ? '#5f6368' : '#fff'}"/>` +
@@ -143,7 +144,7 @@ const dotSvg = ui => {
   return `<svg viewBox="0 0 84 84"><defs><linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>` +
     `<path d="M42 42L26 2h32z" fill="url(#${id})"/><circle cx="42" cy="42" r="10" fill="${c}" stroke="#fff" stroke-width="3.5"/></svg>`;
 };
-const arrowPlayerSvg = ui => skin(ui) ? skin(ui).player
+const arrowPlayerSvg = ui => skin(ui)?.player ? skin(ui).player
   : ui === 'px'
   ? '<svg viewBox="0 0 40 40" shape-rendering="crispEdges"><rect x="5" y="5" width="32" height="32" fill="rgba(0,0,0,.45)"/><rect x="3" y="3" width="32" height="32" fill="#fff"/><rect x="6" y="6" width="26" height="26" fill="#1b1f4a"/><path d="M19 8l8 20-8-4.5-8 4.5z" fill="#ffd23f" stroke="#2a1d10" stroke-width="1.5" stroke-linejoin="miter" shape-rendering="auto"/></svg>'
   : ui !== 'gta'
@@ -151,7 +152,7 @@ const arrowPlayerSvg = ui => skin(ui) ? skin(ui).player
   : '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#141414" stroke="#fff" stroke-width="2.5"/><path d="M20 8l8 20-8-4.5-8 4.5z" fill="#fff"/></svg>';
 const playerSvg = ui => (S.camMode === 'heading' || isGame(ui)) ? arrowPlayerSvg(ui) : dotSvg(ui);   // game styles: always the arrow in a circle
 // destination marker. Game styles: a plain glowing pink mission-style dot (n = stop number, drawn inside)
-const wpSvg = (c, ui = T().ui, n) => skin(ui) ? skin(ui).waypoint(c, n)
+const wpSvg = (c, ui = T().ui, n) => skin(ui)?.waypoint ? skin(ui).waypoint(c, n)
   : ui === 'px'   // Pixel Quest: a quest gem
   ? `<svg viewBox="0 0 34 34"><path d="M17 1.5L31 17 17 32.5 3 17z" fill="#111"/><path d="M17 5L27.6 17 17 29 6.4 17z" fill="${c}"/><path d="M17 5L27.6 17H6.4z" fill="#fff" fill-opacity=".35"/>` +
     (n ? `<text x="17" y="22" text-anchor="middle" font-family="Jersey 10,sans-serif" font-weight="700" font-size="14" fill="#111">${n}</text>` : '<rect x="14" y="14" width="6" height="6" fill="#fff"/>') + '</svg>'
@@ -434,7 +435,7 @@ function renderStops() {
 // When the destination or a stop is one of your blips, keep the blip on show and put a cursor ring round it
 // in the route colour (like selecting something on the game map) instead of covering it with the waypoint dot.
 const blipAt = ll => S.blips.find(b => haversine(b.ll, ll) < 4);
-const ringSvg = (c, ui) => skin(ui) ? skin(ui).ring(c)
+const ringSvg = (c, ui) => skin(ui)?.ring ? skin(ui).ring(c)
   : ui === 'px'   // Pixel Quest: four corner brackets, like a selection box in an RPG menu
   ? `<svg viewBox="0 0 64 64" shape-rendering="crispEdges"><path d="M6 20V6h14M44 6h14v14M58 44v14H44M20 58H6V44" fill="none" stroke="#111" stroke-width="8"/>` +
     `<path d="M6 20V6h14M44 6h14v14M58 44v14H44M20 58H6V44" fill="none" stroke="${c}" stroke-width="4"/></svg>`
@@ -1475,7 +1476,7 @@ function progress() {
   $('navDist').textContent = fmtDist(S.nextDist);
   $('navInstr').textContent = txt;
   $('navRef').textContent = ref;
-  $('nav').className = T().ui !== 'uk' ? '' : /^M\d/i.test(ref) ? 'sign-m' : /^A\d/i.test(ref) ? 'sign-p' : 'sign-l';
+  $('nav').className = !roadSigns(T().ui) ? '' : /^M\d/i.test(ref) ? 'sign-m' : /^A\d/i.test(ref) ? 'sign-p' : 'sign-l';
   const eta = R.dur * (remain / Math.max(R.dist, 1));
   const at = new Date(Date.now() + eta * 1000);
   const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
@@ -1539,7 +1540,7 @@ function walk(C, dist) {   // the first `dist` metres of a line
 const isRound = st => /roundabout|rotary/.test(st?.maneuver?.type || '');
 const isTurn = st => !!st?.maneuver && !/^(depart|arrive)$/.test(st.maneuver.type) && (isRound(st) || (!!st.maneuver.modifier && st.maneuver.modifier !== 'straight'));
 function turnCol(t) {
-  if (skin(t.ui)) return skin(t.ui).turn(t);
+  if (skin(t.ui)?.turn) return skin(t.ui).turn(t);
   if (t.ui === 'std') return { fill: '#ffffff', cas: t.mode === 'dark' ? '#0b1f3a' : '#174ea6' };
   if (t.ui === 'gta') return { fill: '#ffffff', cas: '#111111' };
   if (t.ui === 'px') return { fill: '#ffffff', cas: '#2a1d10' };
@@ -1619,14 +1620,14 @@ function stepRoad(st) {
 function bubbleHtml(st) {
   const t = T(), ui = t.ui, { name, ref } = stepRoad(st);
   if (!name) return '';
-  const ic = skin(ui)?.icons || ICON[ui] || ICON.std;
+  const ic = skin(ui)?.icons || ICON[skin(ui)?.iconsFrom || ui] || ICON.std;
   const shown = ui === 'uk' ? name : shortRoad(name);
   let icons = '';
   if (sigNear(st.maneuver.location)) icons += `<i class="ic" title="Traffic lights">${ic.sig}</i>`;
   if (isRound(st)) icons += `<i class="ic rb" title="Roundabout, exit ${st.maneuver.exit || 1}">${ic.round}<b>${st.maneuver.exit || 1}</b></i>`;
   const r0 = ref || (st.ref || '').split(';')[0].trim();
-  const cls = ui !== 'uk' ? '' : /^M\d/i.test(r0) ? ' sign-m' : /^A\d/i.test(r0) ? ' sign-p' : ' sign-l';
-  return `<i class="tail${cls}"></i><div class="bub${cls}">${icons}<span class="nm">${esc(shown)}</span>${ref ? `<span class="rf">${esc(cls === ' sign-l' ? `(${ref})` : ref)}</span>` : ''}</div>`;
+  const cls = !roadSigns(ui) ? '' : /^M\d/i.test(r0) ? ' sign-m' : /^A\d/i.test(r0) ? ' sign-p' : ' sign-l';
+  return `<i class="tail${cls}"></i><div class="bub${cls}">${icons}<span class="nm">${esc(shown)}</span>${ref ? `<span class="rf">${esc(ui === 'uk' && cls === ' sign-l' ? `(${ref})` : ref)}</span>` : ''}</div>`;
 }
 // next two places where the road changes (a turn or a new road name), within 3 km
 function bubbleSteps() {

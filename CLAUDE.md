@@ -7,22 +7,23 @@ Owner: Griffin (Prestatyn, North Wales). Drives for Domino's, so phone navigatio
 ## Product rules (don't break these)
 - **Phone = navigation.** Route preview first, then START for turn-by-turn. Travel mode (drive/cycle/walk) is picked in the preview only.
 - **PC = explorer only.** Routes can be previewed with times, never started. PC must not ask for location on load.
-- Style families, in this order: Standard (Auto/Light/Dark, Auto follows device dark mode), UK Roads, GTA VI and Pixel Quest (both Auto/Day/Night, Auto follows sunrise/sunset). Grouped as Standard / Countries / Games; more of each will be added.
-- Everything in a style must match it: UK Roads uses UK road-sign look (Transport font, UK sign icons like the sign 880 speed camera); GTA VI uses Bebas Neue, pastel badge icons, cursor + sounds; Pixel Quest (ui `px`) uses Jersey 10, square pixel badges, navy RPG menu panels, chiptune sounds.
+- Style families, in this order: Standard (Auto/Light/Dark, Auto follows device dark mode), UK Roads, USA Roads, Germany, then GTA VI, Pixel Quest, Night Drive (Sunset/Night) and Winter (these four Auto/Day/Night, Auto follows sunrise/sunset). Grouped as Standard / Countries / Games; more of each will be added.
+- Everything in a style must match it: UK Roads uses UK road-sign look (Transport font, UK sign icons like the sign 880 speed camera); GTA VI uses Bebas Neue, pastel badge icons, cursor + sounds; Pixel Quest (ui `px`) uses Jersey 10, square pixel badges, navy RPG menu panels, chiptune sounds; USA Roads (ui `usa`) uses Overpass, green guide signs, interstate / US route shields, the SPEED LIMIT sign; Germany (ui `ger`) uses DINish, yellow / blue / white signs by road type, yellow town signs; Night Drive (ui `syn`) uses Exo 2, neon panels, a grid sea, synth sounds; Winter (ui `snow`) uses Nunito, snow-capped badges and turn board, bell sounds. Falling snow shows in Map Select only, never while driving.
 - Crosshair cursor and map sounds exist only in game styles (themes with `game: true`; `isGame()` in app.js). Places are tappable in every style.
 - Map Details = what's drawn on the map. Settings = behaviour (navigation preferences: avoid tolls/motorways/ferries/unpaved/back lanes, TomTom closures key; camera alerts, possible mobile cameras, alert sound, spoken directions + voice, speed limit sign, crosshair, sounds, Google key).
 - Griffin dislikes em dashes in UI text. Keep copy plain and British English.
 
 ## Files
-- `index.html` - markup. Scripts load in order: maplibre (unpkg 4.7.1), pmtiles, `mapstyle.js`, `app.js`, `gta.js`, `places.js`, `voice.js`. Bump the `?v=` numbers on every release.
+- `index.html` - markup. Scripts load in order: maplibre (unpkg 4.7.1), pmtiles, `mapstyle.js`, `skins.js`, `app.js`, `gta.js`, `places.js`, `voice.js`. Bump the `?v=` numbers on every release.
 - `mapstyle.js` - themes (`THEMES`), `makeStyle()`, POI icon glyphs (`GLYPH`, `BY_SUB`, `BY_CLASS`, `TINT`), Overture buildings source.
+- `skins.js` + `skins.css` - the styles added after Pixel Quest (USA Roads, Germany, Night Drive, Winter): badges, blips, player, waypoint, cursor, road number signs, map textures, sounds, voice, panel looks. **To add a style:** theme + family in `mapstyle.js`, an entry in `VI_SKINS`, a CSS block, the font in `fonts/` (web font + glyph folder, check it has Welsh ŵ ŷ) and in `sw.js`, and the lists in the smoke test. Anything a skin leaves out falls back to the standard look.
 - `app.js` - core: location, follow camera, routing (driving: FOSSGIS Valhalla in OSRM format, falls back to OSRM; cycle/walk: FOSSGIS OSRM; alternatives in preview), search (Photon + postcodes.io + Nominatim house names), PC directions panel, blips, picker. Debug handle: `window.__vimap`.
 - `gta.js` - Web Audio sounds, crosshair cursor, phone selection card, place clicks.
 - `places.js` - place cards (OSM via Nominatim/Overpass, optional Google Places), Map Details, Settings, speed cameras + alerts, voice search, phone search sheet (Home/Work/Saved/Nearby), app-feel bits.
 - `voice.js` - spoken turn-by-turn (browser speech synthesis), per-style voice settings (`STYLE`), mute button while driving, `window.viSay`/`window.viVoice` for places.js.
-- `style.css` - all styling. Theme tokens on `body[data-ui=std|uk|gta][data-mode=light|dark]`; `body.pc` / `body.phone` for layout.
+- `style.css` - all styling. Theme tokens on `body[data-ui=std|uk|gta|px][data-mode=light|dark]` (newer styles in `skins.css`); `body.game` in game styles; `body.pc` / `body.phone` for layout.
 - `sw.js` - service worker. App files network-first; map engine (unpkg) + web fonts cache-first; OpenFreeMap tiles cache-first in a capped cache (`wrapt-tiles-v1`) so seen areas work offline. Bump `CACHE` name (`vimap-vNN`) on every release. Offline handling lives in app.js (`setOffline`, `probe`, `corridor` downloads tiles + speed limits along the route on START).
-- `fonts/` - hand-made SDF glyph PBFs (all 256 ranges must exist or MapLibre drops whole tiles). Generator: `tools/glyphs.py <font.ttf> "<Stack Name>" [raise]` (Jersey 10 was made with raise 3 so it centres in shields; needs freetype-py, numpy, scipy).
+- `fonts/` - hand-made SDF glyph PBFs (all 256 ranges must exist or MapLibre drops whole tiles). Generator: `tools/glyphs.py <font.ttf> "<Stack Name>" [raise]` (Jersey 10 was made with raise 3 so it centres in shields; needs freetype-py, numpy, scipy). DINish had no Welsh letters: its ŵ ŷ were added from its own w, y and circumflex.
 - `cams-gb.json` - all GB/Ireland speed cameras, refreshed weekly by `.github/workflows/cams.yml` (`tools/fetch_cams.py`).
 - `mobile-cams.json` - GoSafe mobile camera sites in Wales (`[lon, lat, limit, name, county]`), refreshed by the same workflow weekly and on the 1st (`tools/fetch_mobile_cams.py`, reads the `pois` list on gosafe.org/camera-map). Used by the opt-in "Possible mobile cameras" setting (off by default, phone only): warning banner names the site, and the sites are drawn on the map (layer `x-mobcams`, van icon `poi-mobile_camera-`, shown with Speed Cameras on in Map Details).
 - `ROADMAP.md` - planned work.
@@ -39,9 +40,9 @@ Owner: Griffin (Prestatyn, North Wales). Drives for Domino's, so phone navigatio
 - Google Places (optional, paid beyond free tier): user pastes a key in Settings; capped per day.
 
 ## Testing
-- Smoke test: `tests/smoke.mjs` (run `cd tests && npm install && npx playwright install chromium && npm run smoke`). Loads phone + PC in all seven style variants with outside servers mocked; checks JS/console errors, map loads, layout rules, PC never asks for location, all glyph ranges exist. `LIVE=1` uses the real network. Runs in GitHub Actions on every push (`.github/workflows/smoke.yml`). In Claude's cloud container set `CHROMIUM_PATH=/opt/pw-browsers/chromium`.
+- Smoke test: `tests/smoke.mjs` (run `cd tests && npm install && npx playwright install chromium && npm run smoke`). Loads phone + PC in all 13 style variants with outside servers mocked; checks JS/console errors, map loads, layout rules, PC never asks for location, all glyph ranges exist. `LIVE=1` uses the real network. Runs in GitHub Actions on every push (`.github/workflows/smoke.yml`). In Claude's cloud container set `CHROMIUM_PATH=/opt/pw-browsers/chromium`.
 - Add a check to the smoke test when adding a product rule that can break silently.
-- Always check: phone (390x844) and PC (1280x800), all three styles, no console errors.
+- Always check: phone (390x844) and PC (1280x800), every style, no console errors.
 - Real-data checks on the live site after deploy.
 
 ## Deploy

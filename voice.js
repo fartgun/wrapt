@@ -14,6 +14,8 @@ function loadVoices() { voices = synth ? synth.getVoices().filter(v => /^en/i.te
 if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
 function pickVoice() {
   if (cfg.voice) { const v = voices.find(x => x.voiceURI === cfg.voice); if (v) return v; }
+  const own = look().lang && voices.find(v => v.lang.replace('_', '-') === look().lang);   // USA Roads: an American voice if the phone has one
+  if (own) return own;
   // prefer a British voice, then any English one
   return voices.find(v => /en[-_]GB/i.test(v.lang) && v.localService) || voices.find(v => /en[-_]GB/i.test(v.lang)) || voices.find(v => v.default) || voices[0] || null;
 }

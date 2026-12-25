@@ -1,4 +1,4 @@
-/* Looks for the styles whose drawings live in skins.js (Winter, Night Drive). Loaded after style.css. */
+/* Looks for the styles whose drawings live in skins.js (USA Roads, Germany, Winter, Night Drive). Loaded after style.css. */
 @font-face{font-family:'Nunito';src:url('fonts/Nunito.woff2') format('woff2');font-weight:200 1000;font-display:swap}
 @font-face{font-family:'Exo 2';src:url('fonts/Exo2.woff2') format('woff2');font-weight:100 900;font-display:swap}
 @font-face{font-family:'Exo 2 Fast';src:url('fonts/Exo2-Italic.woff2') format('woff2');font-weight:100 900;font-display:swap}
@@ -119,3 +119,85 @@ body[data-ui=syn] .blip .bst.gone{background:#8f82b0}
 #pkName.f-syn{font-family:'Exo 2 Fast','Exo 2',Inter,sans-serif!important;font-weight:900;font-size:clamp(34px,9vw,54px);text-shadow:none;padding:0 .12em;
   background:linear-gradient(180deg,#fff27a 15%,#ff8a3d 50%,#ff2d95 85%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 10px rgba(255,45,149,.8))}
 @media (prefers-reduced-motion:reduce){body[data-ui=snow].picking #picker::before{animation:none}.skc .spin{transition:none}}
+
+/* ---------- USA Roads: green guide signs, black and white regulatory signs, Highway Gothic lettering ---------- */
+@font-face{font-family:'Overpass';src:url('fonts/Overpass.woff2') format('woff2');font-weight:100 900;unicode-range:U+0-B6,U+B8-FFFF;font-display:swap}
+body[data-ui=usa]{--font:'Overpass',Inter,system-ui,sans-serif;--upper:none;--panel:#ffffff;--ink:#16181c;--dim:#565b63;--line:rgba(22,24,28,.2);
+  --accent:#006747;--accentInk:#fff;--radius:9px;--shadow:inset 0 0 0 2px #16181c,0 0 0 2px #fff,0 3px 10px rgba(0,0,0,.35);--bw:0px;--hl:#eef0ea}
+body[data-ui=usa] :where(*){font-family:'Overpass',Inter,system-ui,sans-serif!important}
+body[data-ui=usa] :is(.pill,.btn,#ctx button,#toast,#radarDist,#recentrePill,#endTrip,#tripStart,#results li,#blipList li,#dlg button,.dft .row,#dirSteps .tx,#chips button,.seg button,.bub,#netBanner,#ctxTitle){font-weight:700;letter-spacing:0}
+body[data-ui=usa] :is(#navInstr,#tripEta,#speed b,#areaName,#legend h2,#dlg h2,#dirPanel h2,#dirSum b,#camAlert b,.ps-main){font-weight:800;letter-spacing:0}
+/* its middle dot swallows the space after it, so that one comes from Inter. Overpass sits a touch high in its line box */
+body[data-ui=usa] :is(.pill,.btn,#endTrip,#tripStart,#recentrePill,.ps-main,.seg button,#navRef,.bub .rf){padding-top:.16em}
+body[data-ui=usa] :is(#nav,.bub){background:#006747;color:#fff;border:0;border-radius:12px;box-shadow:inset 0 0 0 2.5px #006747,inset 0 0 0 5px #fff,0 0 0 1px rgba(255,255,255,.8),0 4px 12px rgba(0,0,0,.4)}
+body[data-ui=usa] #nav{padding:16px 18px 16px 16px}
+body[data-ui=usa] #navArrow{background:none}
+body[data-ui=usa] #navRef{background:#fff;color:#111;font-weight:800;border-radius:5px;box-shadow:0 0 0 2px #111}
+body[data-ui=usa] #navText{gap:3px}
+body[data-ui=usa] #navDist{font-weight:700;opacity:1}
+body[data-ui=usa] .bub{padding:10px 14px 7px;border-radius:9px;box-shadow:inset 0 0 0 2px #006747,inset 0 0 0 3.5px #fff,0 3px 10px rgba(0,0,0,.4)}
+body[data-ui=usa] .bub .rf{background:#fff;color:#111}
+body[data-ui=usa] .bubMark .tail{background:#006747}
+body[data-ui=usa] #area{background:#006747;color:#fff;border-radius:7px;padding:8px 14px 5px;box-shadow:inset 0 0 0 1.5px #006747,inset 0 0 0 3px #fff,0 2px 8px rgba(0,0,0,.35)}
+body[data-ui=usa] #areaName{font-size:18px}
+body[data-ui=usa] #areaSub{font-size:13px;font-weight:600}
+/* SPEED LIMIT 30: the American sign. The national limit keeps the UK sign, there's no American one */
+body[data-ui=usa] #limit:not(.nsl){width:56px;height:70px;border-radius:7px;border:2.5px solid #111;box-shadow:0 0 0 2px #fff,0 3px 10px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  font:800 33px/1 'Overpass',Inter,sans-serif!important;padding:5px 0 0;letter-spacing:-.02em}
+body[data-ui=usa] #limit:not(.nsl)::before{content:'SPEED\A LIMIT';white-space:pre;text-align:center;font:800 11px/11px 'Overpass',Inter,sans-serif;letter-spacing:.01em;margin-bottom:3px}
+body[data-ui=usa] #limit[hidden]{display:none}
+body[data-ui=usa] #camAlert{background:#ffcd00;color:#111;border-radius:10px;box-shadow:inset 0 0 0 2.5px #111,0 0 0 2px #ffcd00,0 4px 16px rgba(0,0,0,.35);padding:11px 18px 9px 12px}
+body[data-ui=usa] #camAlert i{background:#111;color:#ffcd00;border-radius:6px}
+body[data-ui=usa] #camAlert.mob{background:#ff8a1f;box-shadow:inset 0 0 0 2.5px #111,0 0 0 2px #ff8a1f,0 4px 16px rgba(0,0,0,.35)}
+body[data-ui=usa] #camAlert.mob i{color:#ff8a1f}
+body[data-ui=usa] :is(#placeSheet,#detailsSheet,#settingsSheet,#legend){box-shadow:0 -4px 24px rgba(0,0,0,.35)}
+body.pc[data-ui=usa] :is(#placeSheet,#detailsSheet,#settingsSheet){box-shadow:var(--shadow)}
+body.pc[data-ui=usa] #search{box-shadow:none}
+body[data-ui=usa] #dlg{border-top:0}
+body[data-ui=usa] .det-tile.on .art{border-color:var(--accent)}
+body[data-ui=usa] .det-row input:checked+.sw{background:var(--accent)}
+body[data-ui=usa] #tripStart{background:var(--accent);border-radius:9px}
+#pkName.f-usa{font-family:'Overpass',Inter,sans-serif!important;font-weight:800;font-size:clamp(25px,6.6vw,38px);background:#006747;border-radius:12px;padding:.34em .6em .18em;box-shadow:inset 0 0 0 2.5px #006747,inset 0 0 0 5px #fff,0 3px 14px rgba(0,0,0,.5);text-shadow:none;flex:none}
+
+/* ---------- Germany: yellow, blue and white direction signs with a thin line inside the edge, DIN lettering ---------- */
+@font-face{font-family:'DINish';src:url('fonts/DINish-400.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:'DINish';src:url('fonts/DINish-700.woff2') format('woff2');font-weight:700;font-display:swap}
+body[data-ui=ger]{--font:'DINish',Inter,system-ui,sans-serif;--upper:none;--panel:#ffffff;--ink:#14171a;--dim:#565c63;--line:rgba(20,23,26,.22);
+  --accent:#0a57a4;--accentInk:#fff;--radius:6px;--shadow:inset 0 0 0 1.5px #14171a,0 0 0 1.5px #fff,0 3px 10px rgba(0,0,0,.32);--bw:0px;--hl:#eceff2}
+body[data-ui=ger] :where(*){font-family:'DINish',Inter,system-ui,sans-serif!important}
+body[data-ui=ger] :is(.pill,.btn,#ctx button,#toast,#radarDist,#recentrePill,#endTrip,#tripStart,#results li,#blipList li,#dlg button,.dft .row,#dirSteps .tx,#chips button,.seg button,.bub,#netBanner,#ctxTitle,#navInstr,#navDist,#tripEta,#speed b,#areaName,#legend h2,#dlg h2,#dirPanel h2,#dirSum b,#camAlert b,.ps-main){font-weight:700;letter-spacing:.01em}
+body[data-ui=ger] :is(#nav,.bub){--bg:#fff;--fg:#14171a;background:var(--bg);color:var(--fg);border:0;border-radius:8px;box-shadow:inset 0 0 0 2px var(--bg),inset 0 0 0 4px var(--fg),0 0 0 1px rgba(255,255,255,.8),0 4px 12px rgba(0,0,0,.4)}
+body[data-ui=ger] :is(#nav,.bub).sign-p{--bg:#ffcc00}
+body[data-ui=ger] :is(#nav,.bub).sign-m{--bg:#0a57a4;--fg:#fff}
+body[data-ui=ger] #nav{padding:14px 18px 14px 14px}
+body[data-ui=ger] #navArrow svg path{fill:var(--fg)}
+body[data-ui=ger] #navArrow svg :is(circle,path[stroke]){stroke:var(--fg)}
+body[data-ui=ger] #navText{gap:2px}
+body[data-ui=ger] #navDist{opacity:1}
+body[data-ui=ger] #nav #navRef,body[data-ui=ger] .bub .rf{background:#ffcc00;color:#111;font-weight:700;font-size:16px;border:1.5px solid #111;border-radius:4px;padding:1px 6px}
+body[data-ui=ger] .bub .rf{font-size:13px;padding:0 5px}
+body[data-ui=ger] #nav.sign-l #navRef,body[data-ui=ger] .bub.sign-l .rf{background:#fff}
+body[data-ui=ger] #nav.sign-m #navRef,body[data-ui=ger] .bub.sign-m .rf{background:#0a57a4;color:#fff;border-color:#fff}
+body[data-ui=ger] .bub{padding:8px 13px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--bg),inset 0 0 0 3px var(--fg),0 3px 10px rgba(0,0,0,.4)}
+body[data-ui=ger] .bubMark .tail{background:#14171a}
+body[data-ui=ger] .bubMark .tail.sign-m{background:#0a57a4}
+/* where you are: the yellow town sign */
+body[data-ui=ger] #area{background:#ffcc00;color:#111;border-radius:7px;padding:8px 14px;box-shadow:inset 0 0 0 1.5px #ffcc00,inset 0 0 0 3.5px #111,0 2px 8px rgba(0,0,0,.35)}
+body[data-ui=ger] #areaName{font-size:19px;line-height:1.1}
+body[data-ui=ger] #areaSub{font-size:13px}
+body[data-ui=ger] #limit{font-family:'DINish',Inter,sans-serif!important;font-weight:700;font-size:31px;padding-top:0;letter-spacing:-.03em}
+body[data-ui=ger] #camAlert{background:#fff;color:#111;border-radius:8px;box-shadow:inset 0 0 0 3.5px #d4002a,0 0 0 1.5px #fff,0 4px 16px rgba(0,0,0,.35);padding:10px 18px 10px 12px}
+body[data-ui=ger] #camAlert i{background:#d4002a;color:#fff;border-radius:5px}
+body[data-ui=ger] #camAlert.mob{background:#ffcc00;box-shadow:inset 0 0 0 1.5px #ffcc00,inset 0 0 0 3.5px #111,0 4px 16px rgba(0,0,0,.35)}
+body[data-ui=ger] #camAlert.mob i{background:#111;color:#ffcc00}
+body[data-ui=ger] :is(#placeSheet,#detailsSheet,#settingsSheet,#legend){box-shadow:0 -4px 24px rgba(0,0,0,.35)}
+body[data-ui=ger] :is(#placeSheet,#detailsSheet,#settingsSheet){border-radius:12px 12px 0 0}
+body.pc[data-ui=ger] :is(#placeSheet,#detailsSheet,#settingsSheet){box-shadow:var(--shadow);border-radius:8px}
+body[data-ui=ger] #dlg{border-top:0;border-radius:8px}
+body[data-ui=ger] .det-tile.on .art{border-color:var(--accent)}
+body[data-ui=ger] .det-row input:checked+.sw{background:var(--accent)}
+body[data-ui=ger] :is(#tripStart,.ps-main){background:var(--accent);border-radius:8px}
+#pkName.f-ger{font-family:'DINish',Inter,sans-serif!important;font-weight:700;font-size:clamp(27px,7vw,40px);color:#111;background:#ffcc00;border-radius:10px;padding:.26em .7em;box-shadow:inset 0 0 0 2px #ffcc00,inset 0 0 0 5px #111,0 3px 14px rgba(0,0,0,.5);text-shadow:none;flex:none}
+/* road numbers in the PC directions list match each country's signs */
+body[data-ui=usa] #dirSteps .tx i{background:#fff;color:#111;border:1.5px solid #111;border-radius:4px}
+body[data-ui=ger] #dirSteps .tx i{background:#ffcc00;color:#111;border:1.5px solid #111;border-radius:4px}

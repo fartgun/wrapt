@@ -32,17 +32,18 @@ PC:
 - Possible mobile cameras outside Wales: each English and Scottish safety camera partnership publishes its own site list in its own format, so add them one at a time (Cheshire first, nearest to Prestatyn), each with a fetcher in the weekly cams workflow
 - Live traffic layer (needs a paid traffic feed, e.g. TomTom or HERE)
 - Android Auto and Apple CarPlay (native app + Google/Apple navigation approval)
-- More map styles: countries (France, USA, Germany) and more game-inspired styles
+- More map styles: France, and more ideas (Blueprint, Paper Atlas, High Contrast Night)
 - Lane guidance at junctions and roundabouts
 - Better hard-address lookup (paid UK address data, like PostTag uses)
 - Optional: rename the GitHub repo to `wrapt` (Griffin does this in GitHub Settings; Pages URL becomes fartgun.github.io/wrapt/)
 
 ## Done
+- Four new map styles: Winter and Night Drive (game styles, day/night with Auto), USA Roads and Germany (country styles with their own road signs, town signs and lettering). Need a real drive check in daylight and at night.
 - Stops: changing destination keeps your stops (X still clears them); right-click / long press with a route set offers Add stop here and Change destination. Fixed the stop search list (squashed distance text, see-through in GTA VI).
 - Losing signal: pressing START downloads the map and speed limits (with traffic lights) along the whole route. The app itself, the map engine and every map area you've seen are saved on the phone, so it opens and draws with no data. With no signal a "No signal" banner shows, reroutes wait instead of failing every few seconds, and happen the moment signal is back. Needs a real drive check (try airplane mode mid-route).
 - Possible mobile camera warnings (Settings, off by default): amber banner, single beep and spoken warning near GoSafe mobile camera van sites in Wales. Site list refreshed weekly and on the 1st by the cams workflow. Needs a real drive check (A548 Prestatyn Road, A547 Rhuddlan).
 - Saved places: a blip saved on a business or map feature stays linked to it (OSM id, Google place id when a key is set) with a saved copy of its name, type, hours, phone and address. Opening it checks the live map: shows current hours, notices renames, follows small moves, and falls back to the saved copy if the place is deleted. Open/closed badge on linked blips (worked out on the phone), styled for every map style. Needs a real check on a few Prestatyn businesses.
-- New game style: Pixel Quest (Day / Night / Auto at sunset), an original 16-bit RPG overworld look with Jersey 10 pixel font, square pixel badges, RPG menu panels, quest gem waypoint, chiptune sounds. More theme ideas: Night Drive (synthwave), Blueprint, Paper Atlas, Winter, High Contrast Night, plus the country styles above.
+- New game style: Pixel Quest (Day / Night / Auto at sunset), an original 16-bit RPG overworld look with Jersey 10 pixel font, square pixel badges, RPG menu panels, quest gem waypoint, chiptune sounds.
 - Quiet map while navigating: only fuel, car parks, hospitals, stations and big landmarks show (Settings switch, on by default). Fixed bus stops showing with Public transport off. Needs a real drive check.
 - Google-style turn arrows drawn on the road at the next manoeuvre (every turn when previewing a route and zoomed in), and bubbles naming the next two roads while navigating, with a traffic light icon where OSM has signals at the junction and a roundabout icon with the exit number. Styled per map style (UK Roads as little road signs, GTA VI as game panels). Needs a real drive check.
 - While navigating, the route line starts at the arrow and the part you've driven becomes a faded trail (every style), which stays after a reroute. Also fixed reroutes wrongly showing "Routing server slow". Needs a real drive check.

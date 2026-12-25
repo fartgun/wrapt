@@ -79,6 +79,48 @@ const THEMES = [
     }
   },
   {
+    // USA Roads: road atlas colours, green guide signs, interstate and US route shields. Overpass (Highway Gothic)
+    id: 'usa', name: 'USA Roads', ui: 'usa', mode: 'light', font: 'Overpass Bold', upper: false, day: true,
+    shieldInk: { m: '#ffffff', a: '#111111', b: '#111111' }, placeInk: '#ffffff',
+    c: {
+      land: '#f7f2e4', res: '#efe8d5', park: '#cfe0b4', wood: '#bcd5a0', grass: '#e0e8c8', sand: '#f3e3b8',
+      water: '#a9d3e6', waterEdge: '#86bcd6', river: '#a9d3e6', aero: '#e6dfce', rail: '#8d877a', path: '#c4b9a0',
+      minor: '#ffffff', minorCase: '#cdc3ac',
+      tertiary: '#fff3c4', tertiaryCase: '#c9b06a',
+      secondary: '#ffd966', secondaryCase: '#b98f1f',
+      primary: '#f08c2e', primaryCase: '#a9540e',
+      trunk: '#d8432f', trunkCase: '#8f2417',
+      motorway: '#2459a8', motorwayCase: '#c0273a',
+      bld: ['#e2d8c4', '#d8ccb4', '#cbbda2', '#bdae91'], bldOpacity: 0.95,
+      label: '#22252b', halo: '#ffffff', roadLabel: '#30343b', waterLabel: '#2d6a86', boundary: '#8a6fa0',
+      route: '#b5179e', route2: '#00796b', routeCase: '#ffffff',
+      sky: { 'sky-color': '#9fcdee', 'horizon-color': '#f7efd9', 'fog-color': '#f3eee0',
+        'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.6 },
+      light: '#ffffff'
+    }
+  },
+  {
+    // Germany: blue Autobahn, yellow Bundesstrasse, yellow town signs. DINish (the DIN 1451 road sign letters)
+    id: 'ger', name: 'Germany', ui: 'ger', mode: 'light', font: 'DINish Bold', upper: false, day: true,
+    shieldInk: { m: '#ffffff', a: '#111111', b: '#111111' }, placeInk: '#111111',
+    c: {
+      land: '#f3f4ee', res: '#e9e8e2', park: '#c5e0b0', wood: '#a5cc93', grass: '#d9ead0', sand: '#efe6c4',
+      water: '#8fc3ea', waterEdge: '#6da9d8', river: '#8fc3ea', aero: '#dfe1df', rail: '#6f7378', path: '#b5b7b0',
+      minor: '#ffffff', minorCase: '#bfc1bb',
+      tertiary: '#ffffff', tertiaryCase: '#8d9089',
+      secondary: '#ffe98a', secondaryCase: '#a38a1c',
+      primary: '#ffcc00', primaryCase: '#7a6200',
+      trunk: '#ffcc00', trunkCase: '#4a3c00',
+      motorway: '#1c5fb0', motorwayCase: '#0c3568',
+      bld: ['#ddd8d0', '#d2ccc2', '#c5beb2', '#b7afa2'], bldOpacity: 0.95,
+      label: '#17191c', halo: '#ffffff', roadLabel: '#26292d', waterLabel: '#1d5f96', boundary: '#8a6fa0',
+      route: '#d4003c', route2: '#00857a', routeCase: '#ffffff',
+      sky: { 'sky-color': '#9ccaf0', 'horizon-color': '#eff4f7', 'fog-color': '#eef0ec',
+        'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.6 },
+      light: '#ffffff'
+    }
+  },
+  {
     id: 'vi-night', name: 'GTA VI Night', ui: 'gta', mode: 'dark', font: 'Bebas Neue', upper: true, day: false, game: true,
     c: {
       land: '#1f1c4e', res: '#211e52', park: '#13695a', wood: '#11604f', grass: '#13695a', sand: '#2f2b62',
@@ -297,9 +339,10 @@ function makeStyle(theme, mini) {
     const shield = ['case',
       ['==', ['get', 'class'], 'motorway'], 'shield-m',
       ['==', ['get', 'class'], 'trunk'], 'shield-t',
-      ['==', ['slice', ['get', 'ref'], 0, 1], 'A'], theme.ui === 'uk' ? 'shield-a' : 'shield-t',
+      ['==', ['slice', ['get', 'ref'], 0, 1], 'A'], theme.ui === 'uk' || theme.shieldInk ? 'shield-a' : 'shield-t',
       'shield-b'];
-    const shieldInk = ['case',
+    const SI = theme.shieldInk;
+    const shieldInk = SI ? ['case', ['==', ['get', 'class'], 'motorway'], SI.m, ['any', ['==', ['get', 'class'], 'trunk'], ['==', ['slice', ['get', 'ref'], 0, 1], 'A']], SI.a, SI.b] : ['case',
       ['==', ['get', 'class'], 'motorway'], '#ffffff',
       ['==', ['get', 'class'], 'trunk'], '#ffd200',
       ['==', ['slice', ['get', 'ref'], 0, 1], 'A'], theme.ui === 'uk' ? '#000000' : '#ffd200',
@@ -357,8 +400,10 @@ function makeStyle(theme, mini) {
       { id: 'place-big', type: 'symbol', source: 'omt', 'source-layer': 'place',
         filter: cls('city', 'town', 'country', 'state', 'continent'),
         layout: { 'text-field': txt, 'text-font': FB,
-          'text-size': ['interpolate', ['linear'], ['zoom'], 3, 14, 10, big ? 26 : 20], 'text-letter-spacing': big ? 0.05 : 0 },
-        paint: halo }
+          'text-size': ['interpolate', ['linear'], ['zoom'], 3, theme.placeInk ? 11 : 14, 10, big ? 26 : theme.placeInk ? 16 : 20], 'text-letter-spacing': big ? 0.05 : 0,
+          // country styles: towns and cities are written on that country's town sign
+          ...(theme.placeInk ? { 'icon-image': ['match', ['get', 'class'], ['city', 'town'], 'shield-town', ''], 'icon-text-fit': 'both', 'icon-text-fit-padding': [4, 8, 3, 8] } : {}) },
+        paint: theme.placeInk ? { ...halo, 'text-color': ['match', ['get', 'class'], ['city', 'town'], theme.placeInk, C.label], 'text-halo-width': ['match', ['get', 'class'], ['city', 'town'], 0, 1.8] } : halo }
     );
   }
 
@@ -485,6 +530,8 @@ function octagon(g, x, y, s) { const k = s * 0.3; g.beginPath(); g.moveTo(x + k,
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 
 function addShield(map, id, theme) {
+  const own = /^shield-/.test(id) && window.VI_SKINS?.[theme.ui]?.shield?.(id);   // country styles draw their own road number signs
+  if (own) { map.addImage(id, own.img, own.opts); return true; }
   const R = 2, S = 24 * R, [c, g] = canvas(S, S);
   const uk = theme.ui === 'uk';
   const spec = {
@@ -508,7 +555,7 @@ function addPoi(map, id, theme) {
   const skin = window.VI_SKINS?.[theme.ui];
   if (skin) {   // Winter, Night Drive: badges drawn in skins.js
     const S = 32 * R, [c, g] = canvas(S, S);
-    skin.badge(g, S, R, glyph, TINT[key] || TINT.dot, theme);
+    skin.badge(g, S, R, glyph, TINT[key] || TINT.dot, key);
     map.addImage(id, g.getImageData(0, 0, S, S), { pixelRatio: R });
     return true;
   }
@@ -553,6 +600,8 @@ window.VI_THEMES = THEMES;
 window.VI_FAMILIES = [
   { id: 'standard', name: 'Standard', cat: 'Standard', ui: 'std', variants: [['light', 'Light', 'std-light'], ['dark', 'Dark', 'std-dark']], auto: 'system' },
   { id: 'uk', name: 'UK Roads', cat: 'Countries', ui: 'uk', theme: 'uk' },
+  { id: 'usa', name: 'USA Roads', cat: 'Countries', ui: 'usa', theme: 'usa' },
+  { id: 'germany', name: 'Germany', cat: 'Countries', ui: 'ger', theme: 'ger' },
   { id: 'gta6', name: 'GTA VI', cat: 'Games', ui: 'gta', variants: [['day', 'Day', 'vi-day'], ['night', 'Night', 'vi-night']], auto: 'sun' },
   { id: 'pixel', name: 'Pixel Quest', cat: 'Games', ui: 'px', variants: [['day', 'Day', 'px-day'], ['night', 'Night', 'px-night']], auto: 'sun' },
   { id: 'nightdrive', name: 'Night Drive', cat: 'Games', ui: 'syn', variants: [['day', 'Sunset', 'syn-day'], ['night', 'Night', 'syn-night']], auto: 'sun' },
