@@ -31,7 +31,7 @@ const IC = {
 
 // ============ settings: Map Details ============
 const LS_D = 'vimap.details.v1';
-const D = Object.assign({ crosshair: true, places: true, b3d: true, transit: false, bike: false, parking: false, saved: true, lights: false, limit: true, cams: true, camAlerts: true, mobCams: false, camSound: true, quietNav: true, avoidTolls: false, avoidMotorways: false, avoidFerries: false, avoidUnpaved: false, avoidLanes: false }, store.get(LS_D, {}));
+const D = Object.assign({ crosshair: true, places: true, b3d: true, transit: false, bike: false, parking: false, saved: true, lights: false, traffic: true, limit: true, cams: true, camAlerts: true, mobCams: false, camSound: true, quietNav: true, laneGuide: true, avoidTolls: false, avoidMotorways: false, avoidFerries: false, avoidUnpaved: false, avoidLanes: false }, store.get(LS_D, {}));
 window.viDetails = D;
 // speed camera state (declared early: the map layer code below uses it on load)
 const LS_CAM = 'vimap.cams.v3', CELL = 0.5, CAM_DAYS = 14;
@@ -551,7 +551,7 @@ let ringM = null;
 function showPin(ll) {
   hidePin();
   const ui = document.body.dataset.ui;
-  if (ui === 'gta' || ui === 'px') {   // game styles: white cursor ring, like picking something on the game map
+  if (V.T().game) {   // game styles: white cursor ring, like picking something on the game map
     if (V.isRouted(ll)) return;               // it already has its coloured destination ring
     if (!ringM) { const el = document.createElement('div'); el.className = 'selRing'; ringM = new maplibregl.Marker({ element: el }); }
     ringM.getElement().innerHTML = V.ringSvg('#ffffff', ui);
@@ -609,18 +609,19 @@ const TILES = [
   ['lights', 'Traffic Lights', `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#3b4250"/><path d="M34 0v64M0 40h64" stroke="#9aa3b2" stroke-width="6"/><rect x="12" y="8" width="16" height="40" rx="8" fill="#e8eefc" stroke="#111" stroke-width="2.5"/><circle cx="20" cy="17" r="4.5" fill="#ef4040"/><circle cx="20" cy="28" r="4.5" fill="#f5c623"/><circle cx="20" cy="39" r="4.5" fill="#3cd86a"/></svg>`],
   ['cams', 'Speed Cameras', `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#3b4250"/><path d="M0 48h64" stroke="#9aa3b2" stroke-width="6"/><path d="M30 30v18" stroke="#e8eefc" stroke-width="4"/><rect x="10" y="12" width="32" height="20" rx="3" fill="#e8eefc" stroke="#111" stroke-width="2.5"/><circle cx="20" cy="22" r="5" fill="#111"/><path d="M43 16l11-5v22l-11-5z" fill="#e8eefc" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><rect x="14" y="6" width="12" height="6" rx="1.5" fill="#ff5a5a" stroke="#111" stroke-width="2"/></svg>`],
   ['saved', 'Saved Blips', `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#3b4250"/><path d="M36 0v64M36 30h28" stroke="#9aa3b2" stroke-width="6"/><path d="M12 10h18v26l-9-6-9 6z" fill="#e8eefc" stroke="#111" stroke-width="2.5"/><path d="M21 40l6 14h-12z" fill="#2f8cff"/></svg>`],
+  ['traffic', 'Live Traffic', `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#3b4250"/><path d="M20 64V0M44 64V0" stroke="#9aa3b2" stroke-width="14"/><path d="M20 64V34" stroke="#ef4040" stroke-width="6"/><path d="M20 34V0" stroke="#f5c623" stroke-width="6"/><path d="M44 64V0" stroke="#3cd86a" stroke-width="6"/></svg>`],   // only offered with a TomTom key
 ];
 const det = document.createElement('section');
 det.id = 'detailsSheet'; det.hidden = true;
 det.innerHTML = `<div class="grab"></div>
   <div class="ps-head"><div><h2>Map Details</h2></div><button class="ps-x" id="detClose" aria-label="Close">${svg(IC.x)}</button></div>
   <div class="det-grid">${TILES.map(([k, l, art]) => `<button class="det-tile" data-k="${k}"><span class="art">${art}</span><span class="lbl">${l}</span></button>`).join('')}</div>
-  
+  <div id="trafficKey" hidden></div>
 `;
 document.body.appendChild(det);
 function paintDetails() {
   det.querySelectorAll('.det-tile').forEach(b => b.classList.toggle('on', !!D[b.dataset.k]));
-
+  det.querySelector('[data-k="traffic"]').hidden = !store.get(TT_KEY, '');
 }
 function openDetails() {
   close(); V.hideResults(); endSearch();
@@ -651,6 +652,7 @@ setS.innerHTML = `<div class="grab"></div>
     ${sw('setMobCams', 'Possible mobile cameras', 'Off by default. Warns near spots where mobile camera vans are expected this period (GoSafe list, Wales only, updated weekly). A van may not be there.', (window.VI_GLYPH || {}).speedcam || '')}
     ${sw('setCamSound', 'Alert sound', 'Beep and vibrate with the warning', 'M3 9h4l5-4v14l-5-4H3zm13.5 3a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4z')}
     ${sw('setVoice', 'Spoken directions', 'Read out each turn while you drive', 'M12 2a3 3 0 013 3v6a3 3 0 01-6 0V5a3 3 0 013-3zm-7 9h2a5 5 0 0010 0h2a7 7 0 01-6 6.9V21h-2v-3.1A7 7 0 015 11z')}
+    ${sw('setLaneGuide', 'Lane guidance', 'Show which lane to be in at junctions and roundabouts, where lanes are mapped', 'M3 3h2v18H3zm16 0h2v18h-2zM11 21v-9H8l4-6 4 6h-3v9z')}
     ${sw('setQuiet', 'Quiet map while driving', 'Only show fuel, car parks and big landmarks during a route', 'M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7zm0 4.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5z')}
     ${sw('setLimit', 'Speed limit sign', 'Show the limit for the road you are on', 'M12 2a10 10 0 110 20 10 10 0 010-20zm0 3a7 7 0 100 14 7 7 0 000-14z')}
   </div>
@@ -667,9 +669,9 @@ setS.innerHTML = `<div class="grab"></div>
     ${sw('setAvoidLanes', 'Avoid back lanes', 'Stick to A and B roads, even if it takes a little longer', 'M12 2l9 9-9 11-9-11zm0 3.2L6 11l6 7.4 6-7.4z')}
   </div>
   <p class="set-note">These apply to driving routes.</p>
-  <h4 class="set-h">Road closures (optional)</h4>
+  <h4 class="set-h">Traffic and road closures (optional)</h4>
   <div class="set-g">
-    <p>Paste a free TomTom API key to route around roads that are closed right now (roadworks, crashes, events). Get one at developer.tomtom.com, no card needed. Leave empty to use only closures mapped on OpenStreetMap.</p>
+    <p>Paste a free TomTom API key to see live traffic on the map and to route around roads that are closed right now (roadworks, crashes, events). Get one at developer.tomtom.com, no card needed. Turn traffic on or off in Map Details. While you drive, only slow and closed roads are coloured. Leave empty for no traffic and only the closures mapped on OpenStreetMap.</p>
     <input id="setTKey" type="password" placeholder="TomTom API key" autocomplete="off" spellcheck="false">
     <small id="setTUse"></small>
   </div>
@@ -687,11 +689,11 @@ setS.innerHTML = `<div class="grab"></div>
   </div>`;
 document.body.appendChild(setS);
 function paintSettings() {
-  $('setCamAlerts').checked = !!D.camAlerts; $('setMobCams').checked = !!D.mobCams; $('setCamSound').checked = D.camSound !== false; $('setLimit').checked = D.limit !== false; $('setQuiet').checked = D.quietNav !== false;
+  $('setCamAlerts').checked = !!D.camAlerts; $('setMobCams').checked = !!D.mobCams; $('setCamSound').checked = D.camSound !== false; $('setLimit').checked = D.limit !== false; $('setQuiet').checked = D.quietNav !== false; $('setLaneGuide').checked = D.laneGuide !== false;
   Object.entries(AVOID).forEach(([id, k]) => { $(id).checked = !!D[k]; });
   const tk = store.get(TT_KEY, ''), tu = store.get('vimap.ttuse.v1', {});
   $('setTKey').value = tk;
-  $('setTUse').textContent = tk ? `Lookups this month: ${tu.m === new Date().toISOString().slice(0, 7) ? tu.n : 0} of 2,500 free` : '';
+  $('setTUse').textContent = tk ? `Used on this device this month: ${tu.m === new Date().toISOString().slice(0, 7) ? tu.n : 0} closure lookups (2,500 free), ${(window.viTraffic?.usage() || 0).toLocaleString('en-GB')} traffic map tiles (200,000 free)` : '';
   const vo = window.viVoice;
   $('setVoice').checked = !!vo?.on; $('setVoiceBox').hidden = !vo?.supported;
   if (vo) $('setVoiceName').innerHTML = '<option value="">Automatic (British English)</option>' + vo.list().map(v => `<option value="${esc(v.uri)}"${v.uri === vo.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
@@ -718,9 +720,10 @@ $('setVoiceTest').onclick = () => window.viVoice?.test();
 const AVOID = { setAvoidTolls: 'avoidTolls', setAvoidMotorways: 'avoidMotorways', setAvoidFerries: 'avoidFerries', setAvoidUnpaved: 'avoidUnpaved', setAvoidLanes: 'avoidLanes' };
 const TT_KEY = 'vimap.tomtom.v1';
 window.viRouteOpts = () => ({ tomtom: store.get(TT_KEY, ''), tolls: !!D.avoidTolls, motorways: !!D.avoidMotorways, ferries: !!D.avoidFerries, unpaved: !!D.avoidUnpaved, lanes: !!D.avoidLanes });
-$('setTKey').onchange = e => { store.set(TT_KEY, e.target.value.trim()); paintSettings(); window.__vimap?.routeOptsChanged?.(); };
+$('setTKey').onchange = e => { store.set(TT_KEY, e.target.value.trim()); paintSettings(); applyDetails(); window.__vimap?.routeOptsChanged?.(); };
 Object.entries(AVOID).forEach(([id, k]) => { $(id).onchange = e => { D[k] = e.target.checked; saveD(); window.__vimap?.routeOptsChanged?.(); }; });
 $('setQuiet').onchange = e => { D.quietNav = e.target.checked; saveD(); applyDetails(); };
+$('setLaneGuide').onchange = e => { D.laneGuide = e.target.checked; saveD(); };
 $('setLimit').onchange = e => { D.limit = e.target.checked; saveD(); applyDetails(); };
 $('setCross').onchange = e => { D.crosshair = e.target.checked; saveD(); };
 $('setSound').onchange = () => { $('soundBtn').click(); setTimeout(paintSettings, 0); };
@@ -800,6 +803,7 @@ function applyDetails() {
   vis('buildings-3d', D.b3d);
   vis('x-bike', D.bike); vis('x-rail', D.transit); vis('x-transit', D.transit); vis('x-parking', D.parking || q);
   vis('x-lights', D.lights); vis('x-cams', D.cams); vis('x-mobcams', D.cams && D.mobCams);
+  window.viTraffic?.set(D.traffic, store.get(TT_KEY, ''));
   if (D.cams) loadCams();
   document.body.classList.toggle('hideBlips', !D.saved);
   document.body.classList.toggle('noLimit', !D.limit);
@@ -846,7 +850,7 @@ function loadLights() {
 map.on('moveend', () => { if (D.lights) loadLights(); });
 
 // ============ fixed speed cameras (OpenStreetMap), with a warning on approach ============
-function camPoints() { const out = gbCams ? gbCams.slice() : []; for (const c of Object.values(camStore)) out.push(...(c.p || [])); return out; }
+function camPoints() { const out = gbCams ? gbCams.slice() : []; for (const [k, c] of Object.entries(camStore)) if (!inGB(...k.split(',').map(Number))) out.push(...(c.p || [])); return out; }
 function camData() {
   return { type: 'FeatureCollection', features: camPoints().map(([lon, lat, sp]) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { sp: sp || '' } })) };
 }
@@ -885,16 +889,18 @@ async function loadCell(x, y) {
   map.getSource('x-cams')?.setData(camData());
 }
 // the whole of GB + Ireland comes from cams-gb.json (refreshed weekly by a GitHub job); live lookups only elsewhere
-let gbCams = null, gbBox = null;
-fetch('cams-gb.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+let gbCams = null, gbBox = null, gbTried = false;   // gbTried: no live lookups before we know whether the file loaded
+const loadGbCams = () => fetch('cams-gb.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j?.p?.length) return; gbCams = j.p; gbBox = j.bbox; map.getSource('x-cams')?.setData(camData());
-}).catch(() => {});
+}).catch(() => {}).finally(() => { gbTried = true; if (D.cams) loadCams(); });
+loadGbCams();
+setInterval(() => { if (!gbCams) loadGbCams(); }, 60000);   // no signal at start: try again
 const inGB = (x, y) => gbBox && (x + 0.5) * CELL > gbBox[0] && (x + 0.5) * CELL < gbBox[2] && (y + 0.5) * CELL > gbBox[1] && (y + 0.5) * CELL < gbBox[3];
 function loadCams() {
   if (camT) return;                      // one queued check is enough (the map moves every frame while following)
   camT = setTimeout(() => {
     camT = null;
-    if (!D.cams) return;
+    if (!D.cams || !gbTried) return;
     const want = [];
     const add = (lon, lat) => { const x = Math.floor(lon / CELL), y = Math.floor(lat / CELL); for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) if (!want.some(w => w[0] === x + dx && w[1] === y + dy)) want.push([x + dx, y + dy]); };   // nearest first
     if (S.pos) add(S.pos[0], S.pos[1]);
@@ -910,7 +916,14 @@ map.getSource('x-cams')?.setData(camData());
 // warning when driving towards one (works in every style, not just GTA)
 let actx; function beep(n = 2) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); [0, 0.22].slice(0, n).forEach(t => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 1320; o.type = 'sine'; g.gain.setValueAtTime(0.0001, actx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, actx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + t + 0.16); o.connect(g).connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.18); }); } catch {} }
 const camBox = document.createElement('div'); camBox.id = 'camAlert'; camBox.hidden = true; document.body.appendChild(camBox);
-let camWarned = '';
+const camWarned = new Map();   // camera -> when we last warned. Coming back past it later warns again; two poles at one site warn once
+const CAM_AGAIN = 3 * 60000;
+function camSeen(c) {
+  const now = Date.now(); let seen = false;
+  for (const [k, w] of camWarned) { if (now - w.t > CAM_AGAIN) camWarned.delete(k); else if (V.haversine(w.c, c) < 120) { w.t = now; seen = true; } }
+  if (!seen) camWarned.set(c.slice(0, 2).join(), { c, t: now });
+  return seen;
+}
 const brg = (a, b) => { const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r), x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r); return (Math.atan2(y, x) / r + 360) % 360; };
 // possible mobile camera sites (GoSafe, Wales), opt-in: a van parks somewhere along the stretch, so the warning is wider and softer
 // sites are drawn on the map (with Speed Cameras on in Map Details) so you can see exactly where each one is
@@ -926,6 +939,7 @@ if (D.mobCams) loadMobCams();
 function nearestAhead(list, max, cone) {
   let best = null;
   for (const c of list) {
+    if (Math.abs(c[1] - S.pos[1]) > 0.012) continue;   // well over 1 km away: skip the sums (there are thousands, every second)
     const d = V.haversine(S.pos, c); if (d > max || d < 15) continue;
     const off = Math.abs(((brg(S.pos, c) - (S.heading || 0)) + 540) % 360 - 180);
     if (off < cone && (!best || d < best.d)) best = { c, d };
@@ -934,7 +948,7 @@ function nearestAhead(list, max, cone) {
 }
 setInterval(() => {
   if (PC || !S.pos || !(S.speed > 4)) { camBox.hidden = true; return; }
-  let best = D.cams && D.camAlerts ? nearestAhead(camPoints(), 600, 35) : null, mob = false;
+  let best = D.camAlerts ? nearestAhead(camPoints(), 600, 35) : null, mob = false;
   if (!best && D.mobCams && mobCams?.length) { best = nearestAhead(mobCams, 800, 45); mob = !!best; }
   if (!best) { camBox.hidden = true; return; }
   const sp = best.c[2];
@@ -943,9 +957,7 @@ setInterval(() => {
   const where = mob && best.c[3] ? String(best.c[3]).replace(/,?\s*(Denbighshire|Flintshire|Conwy|Gwynedd|Anglesey|Wrexham|Powys)\s*$/i, '') : '';
   camBox.innerHTML = `<i>${svg((window.VI_GLYPH || {})[mob ? 'mobcam' : 'speedcam'] || '')}</i><div><b>${title}</b><small>${V.fmtDist(best.d)}${sp ? ' · ' + esc(sp) + ' limit' : ''}</small>${where ? `<em>${esc(where)}</em>` : ''}</div>`;
   camBox.hidden = false;
-  const key = best.c.slice(0, 2).join(',');
-  if (key !== camWarned) {
-    camWarned = key;
+  if (!camSeen(best.c)) {
     if (D.camSound !== false) { beep(mob ? 1 : 2); try { navigator.vibrate?.(mob ? [150] : [150, 80, 150]); } catch {} }
     if (S.navActive) setTimeout(() => window.viSay?.(mob ? `Possible mobile speed camera ahead${sp ? ', ' + String(sp).replace(/\D+$/, '') + ' limit' : ''}.` : `${title} ahead${sp ? ', ' + String(sp).replace(/\D+$/, '') + ' limit' : ''}.`), 500);
   }
@@ -1077,7 +1089,7 @@ $('pickOk').onclick = () => {
 // ============ app feel ============
 // status bar colour follows the map style
 const meta = document.querySelector('meta[name=theme-color]');
-const paintBar = () => { const dark = document.body.dataset.mode === 'dark' || document.body.dataset.ui === 'gta' || document.body.dataset.ui === 'px'; if (meta) meta.content = dark ? '#0f0f14' : '#ffffff'; };
+const paintBar = () => { const dark = document.body.dataset.mode === 'dark' || document.body.dataset.ui === 'gta' || document.body.dataset.ui === 'px' || !!window.VI_SKINS?.[document.body.dataset.ui]?.darkUi; if (meta) meta.content = dark ? '#0f0f14' : '#ffffff'; };
 new MutationObserver(paintBar).observe(document.body, { attributes: true, attributeFilter: ['data-ui', 'data-mode'] }); paintBar();
 // one-time tip to install as an app (only in a normal browser tab on a phone)
 const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
@@ -1130,8 +1142,6 @@ const navRaw = new URLSearchParams(location.search).get('nav');
 if (navRaw) {
   history.replaceState(null, '', location.pathname);   // a reload shouldn't route again
   const target = parseNavLink(navRaw);
-  // test builds: show what the other app sent, so the link format can be checked (remove once Domino's is confirmed)
-  if (/^[a-z.]+:/i.test(navRaw) && !/^https?:/i.test(navRaw)) setTimeout(() => V.toast('Link: ' + navRaw, 8000), 2500);
   if (!target) V.toast("Couldn't read that link");
   else (async () => {
     // wait for the map, and (on a phone) a GPS fix so the route preview can open straight away

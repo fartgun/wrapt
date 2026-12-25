@@ -14,6 +14,8 @@ function loadVoices() { voices = synth ? synth.getVoices().filter(v => /^en/i.te
 if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
 function pickVoice() {
   if (cfg.voice) { const v = voices.find(x => x.voiceURI === cfg.voice); if (v) return v; }
+  const own = look().lang && voices.find(v => v.lang.replace('_', '-') === look().lang);   // USA Roads: an American voice if the phone has one
+  if (own) return own;
   // prefer a British voice, then any English one
   return voices.find(v => /en[-_]GB/i.test(v.lang) && v.localService) || voices.find(v => /en[-_]GB/i.test(v.lang)) || voices.find(v => v.default) || voices[0] || null;
 }
@@ -24,7 +26,7 @@ const STYLE = {
   gta: { rate: 1.08, pitch: 0.85, start: d => `Route set to ${d}. Let's go.`, arrive: d => `Destination reached. ${d}.` },
   px: { rate: 1.02, pitch: 1.1, start: d => `New quest. Head to ${d}.`, arrive: d => `Quest complete. You have reached ${d}.` }
 };
-const look = () => STYLE[V.T().ui] || STYLE.std;
+const look = () => STYLE[V.T().ui] || window.VI_SKINS?.[V.T().ui]?.voice || STYLE.std;
 
 function say(text, urgent) {
   if (!synth || !cfg.on || !text) return;
@@ -54,10 +56,11 @@ function spokenDist(m) {
   if (mi < 10) return `${(Math.round(mi * 2) / 2).toString().replace('.5', ' and a half')} miles`;
   return `${Math.round(mi)} miles`;
 }
+const isStop = st => st.leg < (S.route?.legs?.length || 1) - 1;
 function instr(st) {
   const m = st.maneuver, ref = (st.ref || '').split(';')[0];
   const road = st.name || (ref ? 'the ' + ref : '');
-  if (m.type === 'arrive') return 'you will arrive at your destination';
+  if (m.type === 'arrive') return isStop(st) ? 'you will reach your stop' : 'you will arrive at your destination';
   if (/roundabout|rotary/.test(m.type)) return `at the roundabout, take the ${ORD[(m.exit || 1) - 1] || 'next'} exit${road ? ' onto ' + road : ''}`;
   let t = V.stepText(st).txt;
   if (!st.name && ref && !/ onto | to /.test(t)) t += ' onto ' + road;
@@ -91,7 +94,7 @@ function tick() {
   btn.hidden = !nav;
   if (!nav) { if (wasNav) synth?.cancel(); wasNav = false; key = ''; return; }
   const [st, after] = nextSteps(); if (!st) return;
-  const d = V.haversine(S.pos, st.maneuver.location), z = zones();
+  const d = S.nextDist ?? V.haversine(S.pos, st.maneuver.location), z = zones();   // along the road
   const k = stepKey(st);
   if (k !== key) {
     key = k; said = 0;
@@ -99,8 +102,8 @@ function tick() {
     if (wasNav && d > z.far * 2 && S.profile === 'car' && lastCont !== k) { lastCont = k; say(`Continue for ${spokenDist(d)}.`); }
   }
   wasNav = true;
-  const chained = after && st.maneuver.type !== 'arrive' && V.haversine(st.maneuver.location, after.maneuver.location) < z.chain ? after : null;
-  if (said < 2 && d <= z.near) { said = 2; say(st.maneuver.type === 'arrive' ? (st.leg < (S.route.legs?.length || 1) - 1 ? 'Your stop is ahead.' : 'Your destination is ahead.') : phrase(st, chained, false), true); }
+  const chained = after && st.maneuver.type !== 'arrive' && (st.distance ?? V.haversine(st.maneuver.location, after.maneuver.location)) < z.chain ? after : null;
+  if (said < 2 && d <= z.near) { said = 2; say(st.maneuver.type === 'arrive' ?  (isStop(st) ? 'Your stop is ahead.' : 'Your destination is ahead.') : phrase(st, chained, false), true); }
   else if (said < 1 && d <= z.far && d > z.near * 1.6) { said = 1; say(phrase(st, chained, true, d)); }
 }
 setInterval(tick, 700);
@@ -111,7 +114,7 @@ document.getElementById('tripStart')?.addEventListener('click', () => {
   setTimeout(() => {
     if (!S.navActive || !S.route) return;
     const [st, after] = nextSteps(); if (!st) return;
-    const d = S.pos ? V.haversine(S.pos, st.maneuver.location) : 0, z = zones();
+    const d = S.nextDist ?? 0, z = zones();
     key = stepKey(st); wasNav = true; said = d <= z.near ? 2 : 1;
     const first = S.route.steps[0], road = first?.name || (first?.ref || '').split(';')[0];
     let t = look().start(S.dest?.name || 'your destination') + ' ';

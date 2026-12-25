@@ -1,6 +1,6 @@
 # Wrapt
 
-Navigation with map skins. Wrapt is a free sat nav web app that works anywhere in the world, with three looks to choose from: a clean Standard map, UK road-sign style, and a GTA VI inspired game map. It runs in the browser and installs to your phone's home screen like an app.
+Navigation with map skins. Wrapt is a free sat nav web app that works anywhere in the world, with a choice of looks: a clean Standard map, road-sign styles for the UK, USA and Germany, and game-inspired maps. It runs in the browser and installs to your phone's home screen like an app.
 
 **Live:** https://fartgun.github.io/wrapt/
 
@@ -15,7 +15,12 @@ Pick one from **Map Select** (the style button, or `S` on PC). Styles are groupe
 |---|---|---|
 | Standard | **Standard**: a clean, Google-like map | Auto (follows your device's dark mode), Light, Dark |
 | Countries | **UK Roads**: OS road-atlas colours, UK route-number shields, Transport typeface, UK sign icons (like the sign 880 speed camera) | |
+| Countries | **USA Roads**: green guide signs, interstate and US route shields, SPEED LIMIT signs, Highway Gothic style lettering | |
+| Countries | **Germany**: yellow and blue direction signs, yellow town signs, DIN lettering | |
 | Games | **GTA VI**: Bebas Neue labels, pastel badge icons, crosshair cursor and map sounds | Auto (follows sunrise and sunset), Day, Night |
+| Games | **Pixel Quest**: 16-bit RPG map, pixel badges and chiptune sounds | Auto, Day, Night |
+| Games | **Night Drive**: synthwave neon roads, grid sea and synth sounds | Auto, Sunset, Night |
+| Games | **Winter**: snowy town, frosted pines, snow-capped icons and bell sounds | Auto, Day, Night |
 
 The crosshair cursor and map sounds only appear in game styles. Places are tappable in every style.
 
@@ -24,9 +29,11 @@ The crosshair cursor and map sounds only appear in game styles. Places are tappa
 - **Place cards** with opening hours, distance, contact details, photos and food hygiene ratings where available.
 - **Routes** by car, bike or on foot, with up to three alternative routes in the preview.
 - **Speed cameras** for all of Great Britain and Ireland, including average speed zones, with an approach banner and beep.
+- **Lane guidance**: arrows under the next turn show which lane to be in, where OpenStreetMap has the lanes mapped.
+- **Live traffic** and routing around closed roads, both optional, with a free TomTom key pasted in Settings.
 - **3D buildings** everywhere, from Overture Maps.
 - **Blips**: drop your own saved markers. They're stored in the browser on that device.
-- **Map Details** chooses what's drawn on the map. **Settings** covers behaviour: camera alerts, alert sound, spoken directions and voice, speed limit sign, crosshair, sounds and an optional Google key.
+- **Map Details** chooses what's drawn on the map. **Settings** covers behaviour: camera alerts, alert sound, spoken directions and voice, speed limit sign, lane guidance, crosshair, sounds and the optional TomTom and Google keys.
 
 ## Controls
 | Action | PC | Phone |
