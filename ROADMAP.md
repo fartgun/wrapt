@@ -45,7 +45,6 @@ PC:
 
 ## Later
 - Possible mobile cameras outside Wales: each English and Scottish safety camera partnership publishes its own site list in its own format, so add them one at a time (Cheshire first, nearest to Prestatyn), each with a fetcher in the weekly cams workflow
-- Live traffic layer (needs a paid traffic feed, e.g. TomTom or HERE)
 - Android Auto and Apple CarPlay (native app + Google/Apple navigation approval)
 - More map styles: countries (France, USA, Germany) and more game-inspired styles
 - Play Store release of the Android app (needs a paid developer account, a proper signing key and 12 testers for 14 days). Griffin uses the test APK for now.
@@ -58,6 +57,7 @@ PC:
 - Google place details: key made and working (pasted in Settings on each device, capped per day)
 - Navigation preferences (avoid tolls, motorways, ferries, unpaved roads, back lanes) and optional TomTom road closures
 - Lane guidance: a row of lane arrows under the turn card while driving, in every style (Settings switch, on by default). Lanes come from OpenStreetMap, so it only shows where they're mapped: good around Chester, Queensferry and Llandudno Junction, none yet in Rhyl, Rhuddlan, St Asaph, Bodelwyddan or Abergele. Says nothing when it can't be sure which lane is right. Needs a real drive check (Queensferry, or the A483 roundabouts in Chester).
+- Live traffic (optional, free TomTom key in Settings, Live Traffic in Map Details): slow, heavy, queuing and closed roads coloured per map style, each side of the road on its own, drawn over your route. Clear roads are green except while driving. Refreshes every 3 minutes, stops at 90,000 tiles a month per device (free tier is 200,000). Built from TomTom's docs with made-up traffic; needs a check with a real key.
 - Stops: changing destination keeps your stops (X still clears them); right-click / long press with a route set offers Add stop here and Change destination. Fixed the stop search list (squashed distance text, see-through in GTA VI).
 - Losing signal: pressing START downloads the map and speed limits (with traffic lights) along the whole route. The app itself, the map engine and every map area you've seen are saved on the phone, so it opens and draws with no data. With no signal a "No signal" banner shows, reroutes wait instead of failing every few seconds, and happen the moment signal is back. Needs a real drive check (try airplane mode mid-route).
 - Possible mobile camera warnings (Settings, off by default): amber banner, single beep and spoken warning near GoSafe mobile camera van sites in Wales. Site list refreshed weekly and on the 1st by the cams workflow. Needs a real drive check (A548 Prestatyn Road, A547 Rhuddlan).

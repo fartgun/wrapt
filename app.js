@@ -334,7 +334,7 @@ function setTheme(id) {
   paintModeSegs();
 }
 // re-check Auto every minute (sunset/sunrise) and when the device switches dark mode
-function applyAuto() { if (!document.body.classList.contains('picking')) setTheme(resolveTheme()); }
+function applyAuto() { const t = resolveTheme(); if (t !== S.theme && !document.body.classList.contains('picking')) setTheme(t); }   // same style: leave it, even if tiles are still loading
 setInterval(applyAuto, 60000);
 darkMQ.addEventListener?.('change', applyAuto);
 

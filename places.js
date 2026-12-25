@@ -31,7 +31,7 @@ const IC = {
 
 // ============ settings: Map Details ============
 const LS_D = 'vimap.details.v1';
-const D = Object.assign({ crosshair: true, places: true, b3d: true, transit: false, bike: false, parking: false, saved: true, lights: false, limit: true, cams: true, camAlerts: true, mobCams: false, camSound: true, quietNav: true, laneGuide: true, avoidTolls: false, avoidMotorways: false, avoidFerries: false, avoidUnpaved: false, avoidLanes: false }, store.get(LS_D, {}));
+const D = Object.assign({ crosshair: true, places: true, b3d: true, transit: false, bike: false, parking: false, saved: true, lights: false, traffic: true, limit: true, cams: true, camAlerts: true, mobCams: false, camSound: true, quietNav: true, laneGuide: true, avoidTolls: false, avoidMotorways: false, avoidFerries: false, avoidUnpaved: false, avoidLanes: false }, store.get(LS_D, {}));
 window.viDetails = D;
 // speed camera state (declared early: the map layer code below uses it on load)
 const LS_CAM = 'vimap.cams.v3', CELL = 0.5, CAM_DAYS = 14;
@@ -609,18 +609,19 @@ const TILES = [
   ['lights', 'Traffic Lights', `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#3b4250"/><path d="M34 0v64M0 40h64" stroke="#9aa3b2" stroke-width="6"/><rect x="12" y="8" width="16" height="40" rx="8" fill="#e8eefc" stroke="#111" stroke-width="2.5"/><circle cx="20" cy="17" r="4.5" fill="#ef4040"/><circle cx="20" cy="28" r="4.5" fill="#f5c623"/><circle cx="20" cy="39" r="4.5" fill="#3cd86a"/></svg>`],
   ['cams', 'Speed Cameras', `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#3b4250"/><path d="M0 48h64" stroke="#9aa3b2" stroke-width="6"/><path d="M30 30v18" stroke="#e8eefc" stroke-width="4"/><rect x="10" y="12" width="32" height="20" rx="3" fill="#e8eefc" stroke="#111" stroke-width="2.5"/><circle cx="20" cy="22" r="5" fill="#111"/><path d="M43 16l11-5v22l-11-5z" fill="#e8eefc" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><rect x="14" y="6" width="12" height="6" rx="1.5" fill="#ff5a5a" stroke="#111" stroke-width="2"/></svg>`],
   ['saved', 'Saved Blips', `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#3b4250"/><path d="M36 0v64M36 30h28" stroke="#9aa3b2" stroke-width="6"/><path d="M12 10h18v26l-9-6-9 6z" fill="#e8eefc" stroke="#111" stroke-width="2.5"/><path d="M21 40l6 14h-12z" fill="#2f8cff"/></svg>`],
+  ['traffic', 'Live Traffic', `<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#3b4250"/><path d="M20 64V0M44 64V0" stroke="#9aa3b2" stroke-width="14"/><path d="M20 64V34" stroke="#ef4040" stroke-width="6"/><path d="M20 34V0" stroke="#f5c623" stroke-width="6"/><path d="M44 64V0" stroke="#3cd86a" stroke-width="6"/></svg>`],   // only offered with a TomTom key
 ];
 const det = document.createElement('section');
 det.id = 'detailsSheet'; det.hidden = true;
 det.innerHTML = `<div class="grab"></div>
   <div class="ps-head"><div><h2>Map Details</h2></div><button class="ps-x" id="detClose" aria-label="Close">${svg(IC.x)}</button></div>
   <div class="det-grid">${TILES.map(([k, l, art]) => `<button class="det-tile" data-k="${k}"><span class="art">${art}</span><span class="lbl">${l}</span></button>`).join('')}</div>
-  
+  <div id="trafficKey" hidden></div>
 `;
 document.body.appendChild(det);
 function paintDetails() {
   det.querySelectorAll('.det-tile').forEach(b => b.classList.toggle('on', !!D[b.dataset.k]));
-
+  det.querySelector('[data-k="traffic"]').hidden = !store.get(TT_KEY, '');
 }
 function openDetails() {
   close(); V.hideResults(); endSearch();
@@ -668,9 +669,9 @@ setS.innerHTML = `<div class="grab"></div>
     ${sw('setAvoidLanes', 'Avoid back lanes', 'Stick to A and B roads, even if it takes a little longer', 'M12 2l9 9-9 11-9-11zm0 3.2L6 11l6 7.4 6-7.4z')}
   </div>
   <p class="set-note">These apply to driving routes.</p>
-  <h4 class="set-h">Road closures (optional)</h4>
+  <h4 class="set-h">Traffic and road closures (optional)</h4>
   <div class="set-g">
-    <p>Paste a free TomTom API key to route around roads that are closed right now (roadworks, crashes, events). Get one at developer.tomtom.com, no card needed. Leave empty to use only closures mapped on OpenStreetMap.</p>
+    <p>Paste a free TomTom API key to see live traffic on the map and to route around roads that are closed right now (roadworks, crashes, events). Get one at developer.tomtom.com, no card needed. Turn traffic on or off in Map Details. While you drive, only slow and closed roads are coloured. Leave empty for no traffic and only the closures mapped on OpenStreetMap.</p>
     <input id="setTKey" type="password" placeholder="TomTom API key" autocomplete="off" spellcheck="false">
     <small id="setTUse"></small>
   </div>
@@ -692,7 +693,7 @@ function paintSettings() {
   Object.entries(AVOID).forEach(([id, k]) => { $(id).checked = !!D[k]; });
   const tk = store.get(TT_KEY, ''), tu = store.get('vimap.ttuse.v1', {});
   $('setTKey').value = tk;
-  $('setTUse').textContent = tk ? `Lookups this month: ${tu.m === new Date().toISOString().slice(0, 7) ? tu.n : 0} of 2,500 free` : '';
+  $('setTUse').textContent = tk ? `Used on this device this month: ${tu.m === new Date().toISOString().slice(0, 7) ? tu.n : 0} closure lookups (2,500 free), ${(window.viTraffic?.usage() || 0).toLocaleString('en-GB')} traffic map tiles (200,000 free)` : '';
   const vo = window.viVoice;
   $('setVoice').checked = !!vo?.on; $('setVoiceBox').hidden = !vo?.supported;
   if (vo) $('setVoiceName').innerHTML = '<option value="">Automatic (British English)</option>' + vo.list().map(v => `<option value="${esc(v.uri)}"${v.uri === vo.voice ? ' selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('');
@@ -719,7 +720,7 @@ $('setVoiceTest').onclick = () => window.viVoice?.test();
 const AVOID = { setAvoidTolls: 'avoidTolls', setAvoidMotorways: 'avoidMotorways', setAvoidFerries: 'avoidFerries', setAvoidUnpaved: 'avoidUnpaved', setAvoidLanes: 'avoidLanes' };
 const TT_KEY = 'vimap.tomtom.v1';
 window.viRouteOpts = () => ({ tomtom: store.get(TT_KEY, ''), tolls: !!D.avoidTolls, motorways: !!D.avoidMotorways, ferries: !!D.avoidFerries, unpaved: !!D.avoidUnpaved, lanes: !!D.avoidLanes });
-$('setTKey').onchange = e => { store.set(TT_KEY, e.target.value.trim()); paintSettings(); window.__vimap?.routeOptsChanged?.(); };
+$('setTKey').onchange = e => { store.set(TT_KEY, e.target.value.trim()); paintSettings(); applyDetails(); window.__vimap?.routeOptsChanged?.(); };
 Object.entries(AVOID).forEach(([id, k]) => { $(id).onchange = e => { D[k] = e.target.checked; saveD(); window.__vimap?.routeOptsChanged?.(); }; });
 $('setQuiet').onchange = e => { D.quietNav = e.target.checked; saveD(); applyDetails(); };
 $('setLaneGuide').onchange = e => { D.laneGuide = e.target.checked; saveD(); };
@@ -802,6 +803,7 @@ function applyDetails() {
   vis('buildings-3d', D.b3d);
   vis('x-bike', D.bike); vis('x-rail', D.transit); vis('x-transit', D.transit); vis('x-parking', D.parking || q);
   vis('x-lights', D.lights); vis('x-cams', D.cams); vis('x-mobcams', D.cams && D.mobCams);
+  window.viTraffic?.set(D.traffic, store.get(TT_KEY, ''));
   if (D.cams) loadCams();
   document.body.classList.toggle('hideBlips', !D.saved);
   document.body.classList.toggle('noLimit', !D.limit);

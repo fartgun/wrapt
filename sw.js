@@ -6,7 +6,7 @@
 const CACHE = 'vimap-v73';
 const LIBS = 'wrapt-libs-v1', TILES = 'wrapt-tiles-v1', TILE_CAP = 4000;
 const KEEP = [CACHE, LIBS, TILES];
-const SHELL = ['./', 'index.html', 'style.css', 'mapstyle.js', 'app.js', 'gta.js', 'places.js', 'voice.js', 'lanes.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'fonts/AG-Transport-Heavy.ttf', 'fonts/Jersey10-Regular.ttf'];
+const SHELL = ['./', 'index.html', 'style.css', 'mapstyle.js', 'app.js', 'gta.js', 'traffic.js', 'places.js', 'voice.js', 'lanes.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'fonts/AG-Transport-Heavy.ttf', 'fonts/Jersey10-Regular.ttf'];
 const LIB_URLS = ['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css', 'https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js'];
 self.addEventListener('install', e => {
   e.waitUntil(Promise.all([
