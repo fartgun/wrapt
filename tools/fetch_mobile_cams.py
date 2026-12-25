@@ -3,7 +3,7 @@
 # If one source is down or its page has changed, last week's sites for that area are kept and the others still update.
 #   python3 tools/fetch_mobile_cams.py            all areas
 #   python3 tools/fetch_mobile_cams.py Scotland   just the named areas
-import html, json, os, re, sys, time, urllib.error, urllib.request, urllib.robotparser
+import html, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, urllib.robotparser
 from concurrent.futures import ThreadPoolExecutor
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'mobile-cams.json')
 UA = 'Mozilla/5.0 (compatible; Wrapt mobile camera list; github.com/fartgun/wrapt)'
@@ -38,16 +38,29 @@ def wales():
 
 # Scotland: Police Scotland's three safety camera units share one site with a page for every camera site, giving its
 # type, speed limit and position. The pages are listed by unit, then by council.
-SCOT = 'https://www.safetycameras.gov.scot/cameras/safety-camera-locations/'
+SITE = 'https://www.safetycameras.gov.scot'
+SCOT = SITE + '/cameras/safety-camera-locations/'
 
 
-def scot_links(page):
+def scot_links(page, base=SCOT):
+    # links can be ordinary, relative, or inside the map's script data (with escaped slashes)
+    page = html.unescape(page).replace('\\/', '/')
+    urls = [urllib.parse.urljoin(base, h) for h in re.findall(r'href\s*=\s*["\']?([^"\'\s>#?]+)', page, re.I)]
+    urls += re.findall(r'/cameras/safety-camera-locations/[\w%.~/-]+', page)
     out = set()
-    for h in re.findall(r'href=["\']([^"\'#?]+)', page):
-        path = re.sub(r'^https?://(www\.)?safetycameras\.gov\.scot', '', html.unescape(h).strip())
-        m = re.match(r'/cameras/safety-camera-locations/((?:[\w%.~-]+/?){1,3})$', path)
+    for u in urls:
+        m = re.search(r'/cameras/safety-camera-locations/((?:[\w%.~-]+/?){1,3})$', u)
         if m: out.add(m.group(1).strip('/'))
     return out
+
+
+def scot_sitemap():
+    try:
+        page = get(SITE + '/sitemap.xml')
+        for sub in re.findall(r'<loc>\s*([^<\s]+\.xml)\s*</loc>', page): page += get(sub)
+    except OSError as e:
+        print(f'  Scotland: no sitemap ({e})'); return set()
+    return scot_links(page)
 
 
 def scot_site(page):
@@ -74,14 +87,15 @@ def allowed(url):
 
 def scotland():
     if not allowed(SCOT): raise ValueError('robots.txt asks us not to read the site pages')
-    seen, level = set(), {''}
-    pages = {}
+    seen, level, pages = scot_sitemap(), {''}, {}
+    print(f'  Scotland: {len(seen)} pages in the sitemap')
     with ThreadPoolExecutor(4) as pool:
         for depth in range(3):   # the list itself, then units, then councils
-            todo = sorted(level)
-            found = set()
-            for page in pool.map(lambda p: get(SCOT + (p + '/' if p else '')), todo): found |= scot_links(page)
-            seen |= found
+            urls = [SCOT + (p + '/' if p else '') for p in sorted(level)]
+            for url, page in zip(urls, pool.map(get, urls)):
+                found = scot_links(page, url)
+                if not found: print(f'  Scotland: no links on {url} ({len(page)} characters), starts {clean(re.sub(r"<[^>]+>", " ", page))[:200]!r}')
+                seen |= found
             level = {p for p in seen if p.count('/') == depth}
         sites = sorted(p for p in seen if p.count('/') == 2)
         print(f'  Scotland: {len(sites)} site pages')
