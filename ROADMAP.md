@@ -46,8 +46,8 @@ PC:
 ## Later
 - Possible mobile cameras outside Wales: each English and Scottish safety camera partnership publishes its own site list in its own format, so add them one at a time (Cheshire first, nearest to Prestatyn), each with a fetcher in the weekly cams workflow
 - Android Auto and Apple CarPlay (native app + Google/Apple navigation approval)
-- More map styles: countries (France, USA, Germany) and more game-inspired styles
 - Play Store release of the Android app (needs a paid developer account, a proper signing key and 12 testers for 14 days). Griffin uses the test APK for now.
+- More map styles: France, and more ideas (Blueprint, Paper Atlas, High Contrast Night)
 - Better hard-address lookup (paid UK address data, like PostTag uses)
 
 ## Done
@@ -58,11 +58,12 @@ PC:
 - Navigation preferences (avoid tolls, motorways, ferries, unpaved roads, back lanes) and optional TomTom road closures
 - Lane guidance: a row of lane arrows under the turn card while driving, in every style (Settings switch, on by default). Lanes come from OpenStreetMap, so it only shows where they're mapped: good around Chester, Queensferry and Llandudno Junction, none yet in Rhyl, Rhuddlan, St Asaph, Bodelwyddan or Abergele. Says nothing when it can't be sure which lane is right. Needs a real drive check (Queensferry, or the A483 roundabouts in Chester).
 - Live traffic (optional, free TomTom key in Settings, Live Traffic in Map Details): slow, heavy, queuing and closed roads coloured per map style, each side of the road on its own, drawn over your route. Clear roads are green except while driving. Refreshes every 3 minutes, stops at 90,000 tiles a month per device (free tier is 200,000). Built from TomTom's docs with made-up traffic; needs a check with a real key.
+- Four new map styles: Winter and Night Drive (game styles, day/night with Auto), USA Roads and Germany (country styles with their own road signs, town signs and lettering). Need a real drive check in daylight and at night.
 - Stops: changing destination keeps your stops (X still clears them); right-click / long press with a route set offers Add stop here and Change destination. Fixed the stop search list (squashed distance text, see-through in GTA VI).
 - Losing signal: pressing START downloads the map and speed limits (with traffic lights) along the whole route. The app itself, the map engine and every map area you've seen are saved on the phone, so it opens and draws with no data. With no signal a "No signal" banner shows, reroutes wait instead of failing every few seconds, and happen the moment signal is back. Needs a real drive check (try airplane mode mid-route).
 - Possible mobile camera warnings (Settings, off by default): amber banner, single beep and spoken warning near GoSafe mobile camera van sites in Wales. Site list refreshed weekly and on the 1st by the cams workflow. Needs a real drive check (A548 Prestatyn Road, A547 Rhuddlan).
 - Saved places: a blip saved on a business or map feature stays linked to it (OSM id, Google place id when a key is set) with a saved copy of its name, type, hours, phone and address. Opening it checks the live map: shows current hours, notices renames, follows small moves, and falls back to the saved copy if the place is deleted. Open/closed badge on linked blips (worked out on the phone), styled for every map style. Needs a real check on a few Prestatyn businesses.
-- New game style: Pixel Quest (Day / Night / Auto at sunset), an original 16-bit RPG overworld look with Jersey 10 pixel font, square pixel badges, RPG menu panels, quest gem waypoint, chiptune sounds. More theme ideas: Night Drive (synthwave), Blueprint, Paper Atlas, Winter, High Contrast Night, plus the country styles above.
+- New game style: Pixel Quest (Day / Night / Auto at sunset), an original 16-bit RPG overworld look with Jersey 10 pixel font, square pixel badges, RPG menu panels, quest gem waypoint, chiptune sounds.
 - Quiet map while navigating: only fuel, car parks, hospitals, stations and big landmarks show (Settings switch, on by default). Fixed bus stops showing with Public transport off. Needs a real drive check.
 - Google-style turn arrows drawn on the road at the next manoeuvre (every turn when previewing a route and zoomed in), and bubbles naming the next two roads while navigating, with a traffic light icon where OSM has signals at the junction and a roundabout icon with the exit number. Styled per map style (UK Roads as little road signs, GTA VI as game panels). Needs a real drive check.
 - While navigating, the route line starts at the arrow and the part you've driven becomes a faded trail (every style), which stays after a reroute. Also fixed reroutes wrongly showing "Routing server slow". Needs a real drive check.

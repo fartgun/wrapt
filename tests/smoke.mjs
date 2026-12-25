@@ -25,10 +25,16 @@ const STYLES = [
   { name: 'standard-light', family: 'standard', mode: 'light', ui: 'std', dark: false },
   { name: 'standard-dark',  family: 'standard', mode: 'dark',  ui: 'std', dark: true },
   { name: 'uk-roads',       family: 'uk',       mode: null,    ui: 'uk',  dark: false },
+  { name: 'usa-roads',      family: 'usa',      mode: null,    ui: 'usa', dark: false },
+  { name: 'germany',        family: 'germany',  mode: null,    ui: 'ger', dark: false },
   { name: 'gta6-day',       family: 'gta6',     mode: 'day',   ui: 'gta', dark: false },
   { name: 'gta6-night',     family: 'gta6',     mode: 'night', ui: 'gta', dark: true },
   { name: 'pixel-day',      family: 'pixel',    mode: 'day',   ui: 'px',  dark: false },
   { name: 'pixel-night',    family: 'pixel',    mode: 'night', ui: 'px',  dark: true },
+  { name: 'nightdrive-sunset', family: 'nightdrive', mode: 'day', ui: 'syn', dark: false },
+  { name: 'nightdrive-night', family: 'nightdrive', mode: 'night', ui: 'syn', dark: true },
+  { name: 'winter-day',     family: 'winter',   mode: 'day',   ui: 'snow', dark: false },
+  { name: 'winter-night',   family: 'winter',   mode: 'night', ui: 'snow', dark: true },
 ];
 const DEVICES = [
   { name: 'phone', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 },
@@ -153,6 +159,12 @@ async function runCase(browser, origin, dev, style) {
   want(dev.name === 'pc' ? st.pc && !st.phone : st.phone && !st.pc, `layout class wrong (pc=${st.pc}, phone=${st.phone})`);
   want(st.ui === style.ui, `expected UI "${style.ui}", got "${st.ui}"`);
   want(st.mode === (style.dark ? 'dark' : 'light'), `expected ${style.dark ? 'dark' : 'light'} mode, got "${st.mode}"`);
+  const g = await page.evaluate(() => { const t = window.__vimap.T(), cur = document.getElementById('gtaCursor'), was = cur.hidden; cur.hidden = false;
+    const drawn = [...cur.querySelectorAll('svg > g')].filter(e => getComputedStyle(e).display !== 'none').length; cur.hidden = was;
+    return { game: !!t.game, cls: document.body.classList.contains('game'), drawn, icon: (window.viAddMissingImage(window.__vimap.map, 'poi-cafe-cafe', t), window.__vimap.map.hasImage('poi-cafe-cafe')) }; });
+  want(g.cls === g.game, `body "game" class is ${g.cls}, but the style's game flag is ${g.game} (it shows the cursor and sound settings)`);
+  if (g.game) want(g.drawn === 1, `${g.drawn} crosshair cursors drawn, expected 1`);
+  want(g.icon, 'place icons not drawn');
   want(st.layers > 20, `map has only ${st.layers} layers`);
   want(st.route, 'route layer missing from map');
   want(st.search, 'search box not visible');
@@ -738,7 +750,7 @@ async function checkGuides(browser, origin) {
   const body = JSON.stringify({ code: 'Ok', routes: [{ duration: 120, distance: 900, geometry: { type: 'LineString', coordinates: coords },
     legs: [{ duration: 120, distance: 900, steps: [step('depart', 'straight', A, seg(A, J1), 'Ffordd Las', ''), step('turn', 'right', J1, seg(J1, J2), 'Tynewydd Road', 'B5118'),
       step('turn', 'left', J2, seg(J2, E), 'Rhyl Coast Road', 'A548'), step('arrive', 'straight', E, [E, E], '', '')] }] }] });
-  for (const [family, mode, ui] of [['standard', 'dark', 'std'], ['uk', null, 'uk'], ['gta6', 'night', 'gta'], ['pixel', 'day', 'px']]) {
+  for (const [family, mode, ui] of [['standard', 'dark', 'std'], ['uk', null, 'uk'], ['gta6', 'night', 'gta'], ['pixel', 'day', 'px'], ['nightdrive', 'night', 'syn'], ['winter', 'day', 'snow'], ['usa', null, 'usa'], ['germany', null, 'ger']]) {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'en-GB', timezoneId: 'Europe/London',
       geolocation: { latitude: A[1], longitude: A[0] }, permissions: ['geolocation'] });
     await mockNetwork(ctx, origin, new Set());
@@ -1110,6 +1122,10 @@ async function checkFonts() {
     }
     if (missing.length) problems.push(`fonts/${d.name}: missing ${missing.length} glyph ranges (first: ${missing[0]})`);
   }
+  // a theme whose font has no glyph folder would draw a map with no labels at all
+  const src = await readFile(path.join(ROOT, 'mapstyle.js'), 'utf8');
+  for (const f of new Set([...src.matchAll(/\bfont(?:Bold)?: '([^']+)'/g)].map(m => m[1])))
+    if (!existsSync(path.join(dir, f))) problems.push(`map font "${f}" has no folder in fonts/`);
   return problems;
 }
 

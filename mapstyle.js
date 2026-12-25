@@ -79,6 +79,48 @@ const THEMES = [
     }
   },
   {
+    // USA Roads: road atlas colours, green guide signs, interstate and US route shields. Overpass (Highway Gothic)
+    id: 'usa', name: 'USA Roads', ui: 'usa', mode: 'light', font: 'Overpass Bold', upper: false, day: true,
+    shieldInk: { m: '#ffffff', a: '#111111', b: '#111111' }, placeInk: '#ffffff',
+    c: {
+      land: '#f7f2e4', res: '#efe8d5', park: '#cfe0b4', wood: '#bcd5a0', grass: '#e0e8c8', sand: '#f3e3b8',
+      water: '#a9d3e6', waterEdge: '#86bcd6', river: '#a9d3e6', aero: '#e6dfce', rail: '#8d877a', path: '#c4b9a0',
+      minor: '#ffffff', minorCase: '#cdc3ac',
+      tertiary: '#fff3c4', tertiaryCase: '#c9b06a',
+      secondary: '#ffd966', secondaryCase: '#b98f1f',
+      primary: '#f08c2e', primaryCase: '#a9540e',
+      trunk: '#d8432f', trunkCase: '#8f2417',
+      motorway: '#2459a8', motorwayCase: '#c0273a',
+      bld: ['#e2d8c4', '#d8ccb4', '#cbbda2', '#bdae91'], bldOpacity: 0.95,
+      label: '#22252b', halo: '#ffffff', roadLabel: '#30343b', waterLabel: '#2d6a86', boundary: '#8a6fa0',
+      route: '#b5179e', route2: '#00796b', routeCase: '#ffffff',
+      sky: { 'sky-color': '#9fcdee', 'horizon-color': '#f7efd9', 'fog-color': '#f3eee0',
+        'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.6 },
+      light: '#ffffff'
+    }
+  },
+  {
+    // Germany: blue Autobahn, yellow Bundesstrasse, yellow town signs. DINish (the DIN 1451 road sign letters)
+    id: 'ger', name: 'Germany', ui: 'ger', mode: 'light', font: 'DINish Bold', upper: false, day: true,
+    shieldInk: { m: '#ffffff', a: '#111111', b: '#111111' }, placeInk: '#111111',
+    c: {
+      land: '#f3f4ee', res: '#e9e8e2', park: '#c5e0b0', wood: '#a5cc93', grass: '#d9ead0', sand: '#efe6c4',
+      water: '#8fc3ea', waterEdge: '#6da9d8', river: '#8fc3ea', aero: '#dfe1df', rail: '#6f7378', path: '#b5b7b0',
+      minor: '#ffffff', minorCase: '#bfc1bb',
+      tertiary: '#ffffff', tertiaryCase: '#8d9089',
+      secondary: '#ffe98a', secondaryCase: '#a38a1c',
+      primary: '#ffcc00', primaryCase: '#7a6200',
+      trunk: '#ffcc00', trunkCase: '#4a3c00',
+      motorway: '#1c5fb0', motorwayCase: '#0c3568',
+      bld: ['#ddd8d0', '#d2ccc2', '#c5beb2', '#b7afa2'], bldOpacity: 0.95,
+      label: '#17191c', halo: '#ffffff', roadLabel: '#26292d', waterLabel: '#1d5f96', boundary: '#8a6fa0',
+      route: '#d4003c', route2: '#00857a', routeCase: '#ffffff',
+      sky: { 'sky-color': '#9ccaf0', 'horizon-color': '#eff4f7', 'fog-color': '#eef0ec',
+        'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.6 },
+      light: '#ffffff'
+    }
+  },
+  {
     id: 'vi-night', name: 'GTA VI Night', ui: 'gta', mode: 'dark', font: 'Bebas Neue', upper: true, day: false, game: true,
     c: {
       land: '#1f1c4e', res: '#211e52', park: '#13695a', wood: '#11604f', grass: '#13695a', sand: '#2f2b62',
@@ -155,6 +197,85 @@ const THEMES = [
         'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': 0.6 },
       light: '#c8d4ff'
     }
+  },
+  {
+    // Winter: fresh snow, gritted dark roads between snow banks, frosted pines, warm brick houses. Nunito.
+    // Icons, markers, cursor and sounds for this and Night Drive live in skins.js
+    id: 'snow-day', name: 'Winter Day', ui: 'snow', mode: 'light', font: 'Nunito ExtraBold', upper: false, day: true, game: true, woodPattern: 'pat-snow-day',
+    c: {
+      land: '#edf3f9', res: '#e2eaf3', park: '#cfe3da', wood: '#b3d2c5', grass: '#e0ecec', sand: '#efe7d6',
+      water: '#9ccbe6', waterEdge: '#ffffff', river: '#9ccbe6', aero: '#d8e0ea', rail: '#8494a6', path: '#b9c8d8',
+      minor: '#a9b9ca', minorCase: '#ffffff',
+      tertiary: '#94a8bd', tertiaryCase: '#ffffff',
+      secondary: '#7d95ae', secondaryCase: '#ffffff',
+      primary: '#5f7d9b', primaryCase: '#ffffff',
+      trunk: '#456788', trunkCase: '#ffffff',
+      motorway: '#2f5274', motorwayCase: '#ffffff',
+      bld: ['#e8c4ad', '#dfb298', '#d39f83', '#c68d70'], bldOpacity: 1,
+      label: '#16324f', halo: '#ffffff', roadLabel: '#24415f', waterLabel: '#1f5f8a', boundary: '#7d6fa3',
+      route: '#d8213b', route2: '#1b62c4', routeCase: '#ffffff',
+      sky: { 'sky-color': '#a8cbe8', 'horizon-color': '#f7fafd', 'fog-color': '#eef4fa',
+        'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': 0.6 },
+      light: '#fffaf4'
+    }
+  },
+  {
+    id: 'snow-night', name: 'Winter Night', ui: 'snow', mode: 'dark', font: 'Nunito ExtraBold', upper: false, day: false, game: true, woodPattern: 'pat-snow-night',
+    c: {
+      land: '#263a59', res: '#2c4264', park: '#2a4f55', wood: '#1f4347', grass: '#294559', sand: '#4a4f60',
+      water: '#101d36', waterEdge: '#7fa6d1', river: '#101d36', aero: '#30435f', rail: '#7386a3', path: '#5d7597',
+      minor: '#6f86a8', minorCase: '#182742',
+      tertiary: '#8198b9', tertiaryCase: '#182742',
+      secondary: '#96abca', secondaryCase: '#182742',
+      primary: '#b0c3dd', primaryCase: '#182742',
+      trunk: '#c9d8ec', trunkCase: '#182742',
+      motorway: '#e4edf8', motorwayCase: '#182742',
+      bld: ['#c98d55', '#d79c62', '#e3ac71', '#efbf86'], bldOpacity: 1,
+      label: '#f4f8ff', halo: '#14213a', roadLabel: '#e6eefb', waterLabel: '#a9c8ee', boundary: '#b39ddb',
+      route: '#ff5468', route2: '#5cc4ff', routeCase: '#ffffff',
+      sky: { 'sky-color': '#0a1226', 'horizon-color': '#4a6796', 'fog-color': '#263a59',
+        'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': 0.6 },
+      light: '#dfe9ff'
+    }
+  },
+  {
+    // Night Drive: synthwave. Neon roads that glow, a wireframe grid sea, amber to pink route. Exo 2 italic
+    id: 'syn-day', name: 'Night Drive Sunset', ui: 'syn', mode: 'light', font: 'Exo 2 Bold Italic', upper: false, day: true, game: true, waterPattern: 'pat-syn-day', roadGlow: true,
+    c: {
+      land: '#4a2566', res: '#532a70', park: '#3b3a75', wood: '#33356c', grass: '#46306f', sand: '#7a3f6b',
+      water: '#c4487a', waterEdge: '#f08a86', river: '#8f3d74', aero: '#5b3478', rail: '#a07bb5', path: '#8a62a6',
+      minor: '#9a6fb8', minorCase: '#361a4d',
+      tertiary: '#b98ac9', tertiaryCase: '#361a4d',
+      secondary: '#e3a8c0', secondaryCase: '#361a4d',
+      primary: '#ffc6a0', primaryCase: '#361a4d',
+      trunk: '#ffd98a', trunkCase: '#361a4d',
+      motorway: '#fff0a6', motorwayCase: '#361a4d',
+      bld: ['#6d3a8c', '#7a439a', '#894da8', '#9a59b8'], bldOpacity: 1,
+      label: '#ffffff', halo: '#2a0f3d', roadLabel: '#fff3e6', waterLabel: '#ffffff', boundary: '#ffd27a',
+      route: '#19e6ff', route2: '#fff14a', routeCase: '#1d0a30',
+      sky: { 'sky-color': '#5a2a82', 'horizon-color': '#ff9a5c', 'fog-color': '#7a3676',
+        'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.8, 'atmosphere-blend': 0.6 },
+      light: '#ffd9c2'
+    }
+  },
+  {
+    id: 'syn-night', name: 'Night Drive Night', ui: 'syn', mode: 'dark', font: 'Exo 2 Bold Italic', upper: false, day: false, game: true, waterPattern: 'pat-syn-night', roadGlow: true,
+    c: {
+      land: '#130a28', res: '#180d32', park: '#0f1f38', wood: '#0c1a30', grass: '#141537', sand: '#2b1538',
+      water: '#0a0519', waterEdge: '#b026ff', river: '#2a1259', aero: '#1e1240', rail: '#5a4a86', path: '#43336f',
+      minor: '#5b50b8', minorCase: null,
+      tertiary: '#5a6fd0', tertiaryCase: null,
+      secondary: '#3f95e6', secondaryCase: null,
+      primary: '#2fc3f2', primaryCase: null,
+      trunk: '#3ce8f0', trunkCase: null,
+      motorway: '#8ffcf2', motorwayCase: null,
+      bld: ['#341550', '#421a63', '#522078', '#64278f'], bldOpacity: 1,
+      label: '#ffffff', halo: '#0c0519', roadLabel: '#e6f7ff', waterLabel: '#e58bff', boundary: '#ff2d95',
+      route: '#ff9a1f', route2: '#ff2d95', routeCase: '#ffffff',
+      sky: { 'sky-color': '#0a0418', 'horizon-color': '#e0288a', 'fog-color': '#2a0f4d',
+        'sky-horizon-blend': 0.7, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.85, 'atmosphere-blend': 0.6 },
+      light: '#e6d6ff'
+    }
   }
 ];
 
@@ -168,6 +289,10 @@ function makeStyle(theme, mini) {
   const cap = { 'line-cap': 'round', 'line-join': 'round' };   // round in every style so road joins stay flush
   const road = (id, classes, minzoom, color, casing, width) => {
     const out = [];
+    // Night Drive: a soft neon glow under the bigger roads
+    if (theme.roadGlow && !mini && /secondary|primary|trunk|motorway/.test(id)) out.push({ id: id + '-glow', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom: Math.max(minzoom, 10),
+      filter: cls(...classes), layout: cap,
+      paint: { 'line-color': color, 'line-opacity': 0.4, 'line-width': w(width[0] * 3, width[1] * 3, width[2] * 1.9), 'line-blur': w(1, 5, 16) } });
     if (casing) out.push({ id: id + '-case', type: 'line', source: 'omt', 'source-layer': 'transportation', minzoom,
       filter: cls(...classes), layout: cap,
       paint: { 'line-color': casing, 'line-width': w(width[0] + 0.8, width[1] + 1.6, width[2] + 3.5) } });
@@ -182,12 +307,14 @@ function makeStyle(theme, mini) {
     { id: 'landuse-res', type: 'fill', source: 'omt', 'source-layer': 'landuse',
       filter: cls('residential', 'suburb', 'neighbourhood', 'commercial', 'industrial', 'retail'), paint: { 'fill-color': C.res } },
     { id: 'landcover-wood', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: cls('wood', 'forest'), paint: { 'fill-color': C.wood } },
+    ...(theme.woodPattern && !mini ? [{ id: 'wood-pattern', type: 'fill', source: 'omt', 'source-layer': 'landcover', minzoom: 12, filter: cls('wood', 'forest'), paint: { 'fill-pattern': theme.woodPattern } }] : []),
     { id: 'landcover-grass', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: cls('grass', 'farmland', 'wetland'), paint: { 'fill-color': C.grass } },
     { id: 'landcover-sand', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: cls('sand', 'beach'), paint: { 'fill-color': C.sand } },
     { id: 'park', type: 'fill', source: 'omt', 'source-layer': 'park', paint: { 'fill-color': C.park } },
     { id: 'landuse-green', type: 'fill', source: 'omt', 'source-layer': 'landuse',
       filter: cls('cemetery', 'pitch', 'playground', 'garden', 'stadium'), paint: { 'fill-color': C.park } },
     { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': C.water } },
+    ...(theme.waterPattern && !mini ? [{ id: 'water-pattern', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-pattern': theme.waterPattern } }] : []),
     { id: 'water-edge', type: 'line', source: 'omt', 'source-layer': 'water', paint: { 'line-color': C.waterEdge, 'line-width': theme.px ? ['interpolate', ['linear'], ['zoom'], 10, 1.2, 16, 3] : 1.2 } },
     { id: 'waterway', type: 'line', source: 'omt', 'source-layer': 'waterway',
       paint: { 'line-color': C.river, 'line-width': ['interpolate', ['linear'], ['zoom'], 8, 0.5, 16, 4] } },
@@ -212,9 +339,10 @@ function makeStyle(theme, mini) {
     const shield = ['case',
       ['==', ['get', 'class'], 'motorway'], 'shield-m',
       ['==', ['get', 'class'], 'trunk'], 'shield-t',
-      ['==', ['slice', ['get', 'ref'], 0, 1], 'A'], theme.ui === 'uk' ? 'shield-a' : 'shield-t',
+      ['==', ['slice', ['get', 'ref'], 0, 1], 'A'], theme.ui === 'uk' || theme.shieldInk ? 'shield-a' : 'shield-t',
       'shield-b'];
-    const shieldInk = ['case',
+    const SI = theme.shieldInk;
+    const shieldInk = SI ? ['case', ['==', ['get', 'class'], 'motorway'], SI.m, ['any', ['==', ['get', 'class'], 'trunk'], ['==', ['slice', ['get', 'ref'], 0, 1], 'A']], SI.a, SI.b] : ['case',
       ['==', ['get', 'class'], 'motorway'], '#ffffff',
       ['==', ['get', 'class'], 'trunk'], '#ffd200',
       ['==', ['slice', ['get', 'ref'], 0, 1], 'A'], theme.ui === 'uk' ? '#000000' : '#ffd200',
@@ -272,8 +400,10 @@ function makeStyle(theme, mini) {
       { id: 'place-big', type: 'symbol', source: 'omt', 'source-layer': 'place',
         filter: cls('city', 'town', 'country', 'state', 'continent'),
         layout: { 'text-field': txt, 'text-font': FB,
-          'text-size': ['interpolate', ['linear'], ['zoom'], 3, 14, 10, big ? 26 : 20], 'text-letter-spacing': big ? 0.05 : 0 },
-        paint: halo }
+          'text-size': ['interpolate', ['linear'], ['zoom'], 3, theme.placeInk ? 11 : 14, 10, big ? 26 : theme.placeInk ? 16 : 20], 'text-letter-spacing': big ? 0.05 : 0,
+          // country styles: towns and cities are written on that country's town sign
+          ...(theme.placeInk ? { 'icon-image': ['match', ['get', 'class'], ['city', 'town'], 'shield-town', ''], 'icon-text-fit': 'both', 'icon-text-fit-padding': [4, 8, 3, 8] } : {}) },
+        paint: theme.placeInk ? { ...halo, 'text-color': ['match', ['get', 'class'], ['city', 'town'], theme.placeInk, C.label], 'text-halo-width': ['match', ['get', 'class'], ['city', 'town'], 0, 1.8] } : halo }
     );
   }
 
@@ -400,6 +530,8 @@ function octagon(g, x, y, s) { const k = s * 0.3; g.beginPath(); g.moveTo(x + k,
 function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 
 function addShield(map, id, theme) {
+  const own = /^shield-/.test(id) && window.VI_SKINS?.[theme.ui]?.shield?.(id);   // country styles draw their own road number signs
+  if (own) { map.addImage(id, own.img, own.opts); return true; }
   const R = 2, S = 24 * R, [c, g] = canvas(S, S);
   const uk = theme.ui === 'uk';
   const spec = {
@@ -420,6 +552,13 @@ function addPoi(map, id, theme) {
   const key = BY_SUB[sub] || BY_CLASS[cls] || 'dot';
   const [gtaBg, ukBg] = TINT[key] || TINT.dot;
   const R = 2, glyph = new Path2D(GLYPH[key]);
+  const skin = window.VI_SKINS?.[theme.ui];
+  if (skin) {   // Winter, Night Drive: badges drawn in skins.js
+    const S = 32 * R, [c, g] = canvas(S, S);
+    skin.badge(g, S, R, glyph, TINT[key] || TINT.dot, key);
+    map.addImage(id, g.getImageData(0, 0, S, S), { pixelRatio: R });
+    return true;
+  }
   if (theme.ui === 'px') {
     // Pixel Quest: square badge, hard black outline, solid drop shadow offset down-right (no blur), chunky glyph
     const S = 30 * R, [c, g] = canvas(S, S), w = 22 * R, o = (S - w) / 2;   // badge centred on the point, shadow hangs off bottom right
@@ -450,6 +589,8 @@ function addPoi(map, id, theme) {
 }
 function addMissingImage(map, id, theme) {
   if (map.hasImage(id)) return;
+  const pat = /^pat-/.test(id) && window.VI_SKINS?.[theme.ui]?.pattern?.(theme);   // repeating map textures (pines, grid sea)
+  if (pat) { map.addImage(id, pat, { pixelRatio: 2 }); return; }
   try { if (!addShield(map, id, theme) && !addPoi(map, id, theme)) { const [c, g] = canvas(2, 2); map.addImage(id, g.getImageData(0, 0, 2, 2)); } } catch {}
 }
 
@@ -459,8 +600,12 @@ window.VI_THEMES = THEMES;
 window.VI_FAMILIES = [
   { id: 'standard', name: 'Standard', cat: 'Standard', ui: 'std', variants: [['light', 'Light', 'std-light'], ['dark', 'Dark', 'std-dark']], auto: 'system' },
   { id: 'uk', name: 'UK Roads', cat: 'Countries', ui: 'uk', theme: 'uk' },
+  { id: 'usa', name: 'USA Roads', cat: 'Countries', ui: 'usa', theme: 'usa' },
+  { id: 'germany', name: 'Germany', cat: 'Countries', ui: 'ger', theme: 'ger' },
   { id: 'gta6', name: 'GTA VI', cat: 'Games', ui: 'gta', variants: [['day', 'Day', 'vi-day'], ['night', 'Night', 'vi-night']], auto: 'sun' },
-  { id: 'pixel', name: 'Pixel Quest', cat: 'Games', ui: 'px', variants: [['day', 'Day', 'px-day'], ['night', 'Night', 'px-night']], auto: 'sun' }
+  { id: 'pixel', name: 'Pixel Quest', cat: 'Games', ui: 'px', variants: [['day', 'Day', 'px-day'], ['night', 'Night', 'px-night']], auto: 'sun' },
+  { id: 'nightdrive', name: 'Night Drive', cat: 'Games', ui: 'syn', variants: [['day', 'Sunset', 'syn-day'], ['night', 'Night', 'syn-night']], auto: 'sun' },
+  { id: 'winter', name: 'Winter', cat: 'Games', ui: 'snow', variants: [['day', 'Day', 'snow-day'], ['night', 'Night', 'snow-night']], auto: 'sun' }
 ];
 window.VI_GLYPH = GLYPH;
 window.viTheme = id => THEMES.find(t => t.id === id) || THEMES[0];

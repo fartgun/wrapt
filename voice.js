@@ -14,6 +14,8 @@ function loadVoices() { voices = synth ? synth.getVoices().filter(v => /^en/i.te
 if (synth) { loadVoices(); synth.addEventListener?.('voiceschanged', loadVoices); }
 function pickVoice() {
   if (cfg.voice) { const v = voices.find(x => x.voiceURI === cfg.voice); if (v) return v; }
+  const own = look().lang && voices.find(v => v.lang.replace('_', '-') === look().lang);   // USA Roads: an American voice if the phone has one
+  if (own) return own;
   // prefer a British voice, then any English one
   return voices.find(v => /en[-_]GB/i.test(v.lang) && v.localService) || voices.find(v => /en[-_]GB/i.test(v.lang)) || voices.find(v => v.default) || voices[0] || null;
 }
@@ -24,7 +26,7 @@ const STYLE = {
   gta: { rate: 1.08, pitch: 0.85, start: d => `Route set to ${d}. Let's go.`, arrive: d => `Destination reached. ${d}.` },
   px: { rate: 1.02, pitch: 1.1, start: d => `New quest. Head to ${d}.`, arrive: d => `Quest complete. You have reached ${d}.` }
 };
-const look = () => STYLE[V.T().ui] || STYLE.std;
+const look = () => STYLE[V.T().ui] || window.VI_SKINS?.[V.T().ui]?.voice || STYLE.std;
 
 function say(text, urgent) {
   if (!synth || !cfg.on || !text) return;

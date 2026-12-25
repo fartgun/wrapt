@@ -3,10 +3,10 @@
 // Map engine + web fonts: cache first (their URLs carry a version, so they never change).
 // Map tiles: cache first in their own capped cache, so every area you've seen (and every route
 // you've started, which app.js downloads on START) draws with no data. Search and routing are never cached.
-const CACHE = 'vimap-v73';
+const CACHE = 'vimap-v74';
 const LIBS = 'wrapt-libs-v1', TILES = 'wrapt-tiles-v1', TILE_CAP = 4000;
 const KEEP = [CACHE, LIBS, TILES];
-const SHELL = ['./', 'index.html', 'style.css', 'mapstyle.js', 'app.js', 'gta.js', 'traffic.js', 'places.js', 'voice.js', 'lanes.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'fonts/AG-Transport-Heavy.ttf', 'fonts/Jersey10-Regular.ttf'];
+const SHELL = ['./', 'index.html', 'style.css', 'skins.css', 'mapstyle.js', 'skins.js', 'app.js', 'gta.js', 'traffic.js', 'places.js', 'voice.js', 'lanes.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'fonts/AG-Transport-Heavy.ttf', 'fonts/Jersey10-Regular.ttf', 'fonts/Nunito.woff2', 'fonts/Exo2.woff2', 'fonts/Exo2-Italic.woff2', 'fonts/Overpass.woff2', 'fonts/DINish-400.woff2', 'fonts/DINish-700.woff2'];
 const LIB_URLS = ['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css', 'https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js'];
 self.addEventListener('install', e => {
   e.waitUntil(Promise.all([
