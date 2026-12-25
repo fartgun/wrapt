@@ -3,10 +3,25 @@
 Planned work for Wrapt, roughly in priority order. Tick things off here as they're done.
 
 ## Next up
-- [ ] **Google place details setup**: walk Griffin through making a Google Cloud account + Places API key (restrict the key to the site's domain), then test the Settings key box. Code is already in `places.js` (`googleDetails`), capped per day.
-- [ ] **Spoken turn-by-turn directions** (voice guidance), with an on/off switch in Settings.
-- [ ] **Installed Android app** (Trusted Web Activity via PWABuilder/Bubblewrap) for the Play Store.
-- [ ] **Show up in the Domino's driver app** as a navigation option: needs the Android app to handle `geo:`, `google.navigation:` and maps links. A website alone can't do this.
+- [ ] **Real drive checks** (see the list below): most of what's under Done has only been tested on simulated drives.
+
+## Needs a real drive
+Simulated drives and the smoke test pass; these depend on a real phone, car and road.
+- Voice: loud and clear enough over the car, right voice picked, each turn said early enough
+- The instruction now stays up until you reach the junction (it used to change about 25 m before)
+- Arrow and map: smooth on real GPS, faces the right way at lights with the phone in a magnetic mount
+- Round trips and several stops: "Stop reached" at the right moment, straight on to the next one
+- Reroutes: miss a turn on purpose; sit in a big car park (it should ask once, not over and over)
+- Speed limit sign changes at the right spot (Rhuddlan to Dyserth, 20 to 60)
+- Camera warnings: fixed ones, coming back past the same one later, and possible mobile sites (A548 Prestatyn Road, A547 Rhuddlan)
+- Losing signal: airplane mode mid-route, then miss a turn, then signal back
+- Main roads choice (Rhuddlan to Prestatyn), quiet map, road bubbles and turn arrows
+- Battery: percent used and how warm the phone gets on a normal shift, compared with before
+- Phone on its side while driving
+- Saved places on a few Prestatyn businesses
+
+## Tried, can't do
+- **Domino's driver app**: tested 14 Dec with a full Android build that handles `geo:`, `google.navigation:` and maps links. Domino's only lists its own fixed set of apps, so only Domino's can add Wrapt. Links from other apps still open in Wrapt.
 
 ## Griffin's testing checklist (fix anything he reports)
 Phone, in each style:
@@ -34,10 +49,15 @@ PC:
 - Android Auto and Apple CarPlay (native app + Google/Apple navigation approval)
 - More map styles: countries (France, USA, Germany) and more game-inspired styles
 - Lane guidance at junctions and roundabouts
+- Play Store release of the Android app (needs a paid developer account, a proper signing key and 12 testers for 14 days). Griffin uses the test APK for now.
 - Better hard-address lookup (paid UK address data, like PostTag uses)
-- Optional: rename the GitHub repo to `wrapt` (Griffin does this in GitHub Settings; Pages URL becomes fartgun.github.io/wrapt/)
 
 ## Done
+- Test and bug-fix pass (Dec 2026), with simulated drives on real routes: trips back to where you started no longer "arrive" before setting off; a stop on a dead end isn't skipped; START appears when the destination was picked before GPS locked on; ended routes don't come back; a camera warns again when you pass it later; distances to turns follow the road; the map isn't redrawn while parked and no longer rebuilds itself mid-drive; opens quickly on weak signal; phone on its side fixed.
+- Spoken turn-by-turn directions, with a switch and voice choice in Settings and a mute button while driving
+- Android app for Griffin's own phone (full screen, in `android/`, built by GitHub Actions as a test release), which opens map links from other apps
+- Google place details: key made and working (pasted in Settings on each device, capped per day)
+- Navigation preferences (avoid tolls, motorways, ferries, unpaved roads, back lanes) and optional TomTom road closures
 - Stops: changing destination keeps your stops (X still clears them); right-click / long press with a route set offers Add stop here and Change destination. Fixed the stop search list (squashed distance text, see-through in GTA VI).
 - Losing signal: pressing START downloads the map and speed limits (with traffic lights) along the whole route. The app itself, the map engine and every map area you've seen are saved on the phone, so it opens and draws with no data. With no signal a "No signal" banner shows, reroutes wait instead of failing every few seconds, and happen the moment signal is back. Needs a real drive check (try airplane mode mid-route).
 - Possible mobile camera warnings (Settings, off by default): amber banner, single beep and spoken warning near GoSafe mobile camera van sites in Wales. Site list refreshed weekly and on the 1st by the cams workflow. Needs a real drive check (A548 Prestatyn Road, A547 Rhuddlan).

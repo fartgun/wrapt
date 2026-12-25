@@ -47,7 +47,7 @@ function haversine(a, b) {
 }
 function fmtDist(m) {
   const yd = m * 1.09361;
-  if (yd < 30) return 'Now';
+  if (yd < 10) return '10 yd';
   if (yd < 1000) return Math.round(yd / 10) * 10 + ' yd';
   const mi = m / 1609.34;
   return (mi < 10 ? mi.toFixed(1) : Math.round(mi)) + ' mi';
@@ -181,7 +181,9 @@ const S = {
   dest: null, stops: [], addingStop: false, route: null, stepIdx: 0, lastReroute: 0, routing: false, offCount: 0,
   blips: store.get(LS_KEY, []),
   courseAt: null,                   // when GPS or the route last gave us a direction of travel
-  camMode: 'north', from: null, ctxLngLat: null, ctxBlip: null, editing: null, camBusy: false, touching: false, zoomHold: 0, nextDist: null
+  camMode: 'north', from: null, ctxLngLat: null, ctxBlip: null, editing: null, camBusy: false, touching: false, zoomHold: 0, nextDist: null,
+  gpsHead: null,                    // direction of travel straight from GPS (S.heading follows the route when on it)
+  retryAt: 0, routedAt: null        // earliest time to ask again after a failed route; where the last route was asked from
 };
 
 // ---------- maps ----------
@@ -255,9 +257,6 @@ function ensureExtras(m, big) {
     m.addLayer({ id: 'route-alts-label', type: 'symbol', source: 'route-alts',
       layout: { 'symbol-placement': 'line-center', 'text-field': ['get', 't'], 'text-font': [T().fontBold || T().font || 'Inter SemiBold'], 'text-size': 14 },
       paint: { 'text-color': '#111', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
-    m.on('click', 'route-alts', e => { const f = e.features?.[0]; if (f) pickAlt(+f.properties.i); });
-    m.on('mouseenter', 'route-alts', () => m.getCanvas().style.cursor = 'pointer');
-    m.on('mouseleave', 'route-alts', () => m.getCanvas().style.cursor = '');
   }
   if (big) {
     // road closures from TomTom (Settings): red and white dashes, like the barriers
@@ -302,6 +301,9 @@ function ensureExtras(m, big) {
     try { m.setSky(T().c.sky); } catch {}
   }
 }
+map.on('click', 'route-alts', e => { const f = e.features?.[0]; if (f) pickAlt(+f.properties.i); });
+map.on('mouseenter', 'route-alts', () => map.getCanvas().style.cursor = 'pointer');
+map.on('mouseleave', 'route-alts', () => map.getCanvas().style.cursor = '');
 map.on('styledata', () => ensureExtras(map, true));
 map.on('load', () => ensureExtras(map, true));
 mini.on('styledata', () => ensureExtras(mini, false));
@@ -318,11 +320,12 @@ map.on('error', e => {
    if (/Failed to fetch|NetworkError/.test(e?.error?.message || '')) toast('Map data not loading. Check your connection.'); });
 
 function setTheme(id) {
-  const t = viTheme(id); if (t.id === S.theme && map.isStyleLoaded()) { paintModeSegs(); return; }
+  const t = viTheme(id); if (t.id === S.theme) { paintModeSegs(); return; }   // don't check isStyleLoaded() here: it is false whenever tiles are loading, and the Auto check then rebuilt the whole map mid-drive
   S.theme = t.id;
   document.body.dataset.ui = t.ui; document.body.dataset.mode = t.mode || 'light';
   // drop icons drawn for the previous style so they're redrawn in the new one
-  for (const m of [map, mini]) for (const id of m.listImages()) if (/^(poi|shield)-/.test(id)) { try { m.removeImage(id); } catch {} }
+  for (const m of [map, mini]) { let ids = []; try { ids = m.listImages(); } catch {}   // throws while the last style is still loading (flicking through Map Select)
+    for (const id of ids) if (/^(poi|shield)-/.test(id)) { try { m.removeImage(id); } catch {} } }
   map.setStyle(makeViStyle(t, false), { diff: false }); mini.setStyle(makeViStyle(t, true), { diff: false });
   refreshPlayer();
   renderStops();
@@ -490,10 +493,17 @@ function onPos(p) {
   let ll = [p.coords.longitude, p.coords.latitude];
   const raw = ll;
   const now = performance.now();
-  const first = !S.pos;
+  const first = !S.pos, prevPos = S.pos;
   S.pos = raw; S.acc = p.coords.accuracy;
-  S.speed = (p.coords.speed != null && !isNaN(p.coords.speed)) ? p.coords.speed : S.speed;
-  if (p.coords.heading != null && !isNaN(p.coords.heading) && S.speed > 1.5) { S.heading = p.coords.heading; S.courseAt = Date.now(); }
+  let hd = p.coords.heading;
+  if (p.coords.speed != null && !isNaN(p.coords.speed)) S.speed = p.coords.speed;
+  else {   // some phones send no speed (often when stopped): work it out from the last fix, never leave the old speed up
+    const dt = (now - glide.lastFix) / 1000, d = prevPos ? haversine(prevPos, raw) : 0, v = d / dt;
+    S.speed = prevPos && dt >= 0.5 && dt < 10 && d > Math.max(3, (S.acc || 0) / 2) && v < 70 ? v : 0;
+    if (S.speed > 1.5 && (hd == null || isNaN(hd))) hd = bearingOf(prevPos, raw);
+  }
+  S.gpsHead = hd != null && !isNaN(hd) && S.speed > 1.5 ? hd : null;
+  if (S.gpsHead != null) { S.heading = S.gpsHead; S.courseAt = Date.now(); }
   // snap the arrow onto the route line when we're clearly on it (like a real sat nav)
   S.snap = S.route ? projectOnRoute(ll) : null;
   if (S.snap && S.snap.d < clamp(S.acc || 15, 15, 35)) {
@@ -512,9 +522,9 @@ function onPos(p) {
     else { toast('Location locked'); followCamera(true); }
   }
   $('speedVal').textContent = Math.round(S.speed * 2.23694);
-  if (PC) { if (S.dest && !S.from && !S.routing && !S.route) route(); return; }
+  if (PC) { if (S.dest && !S.from && !S.routing && !S.route && Date.now() > S.retryAt) route(); return; }
   if (S.route) progress();
-  else if (S.dest && !S.routing && !S.route) route();
+  else if (S.dest && !S.routing && Date.now() > S.retryAt) previewRoute();   // destination picked before GPS locked on, or the last try failed
   speedLimit();
 }
 function onPosErr(err) {
@@ -566,7 +576,17 @@ function turnToward(cur, target, dt, tau, maxRate) {
   const d = angDiff(cur, target), step = d * (1 - Math.exp(-dt / tau)), cap = maxRate * dt / 1000;
   return (cur + clamp(step, -cap, cap) + 360) % 360;
 }
+// Skip drawing when nothing has moved (parked, at the lights): redrawing the same picture 60 times a second
+// was the biggest drain on the battery.
+let shown = null;
+const still = (cam) => {
+  const c = map.getCenter();
+  return Math.abs(c.lng - cam.center[0]) < 1e-7 && Math.abs(c.lat - cam.center[1]) < 1e-7 &&
+    (cam.bearing == null || Math.abs(angDiff(map.getBearing(), cam.bearing)) < 0.02) &&
+    (cam.zoom == null || Math.abs(map.getZoom() - cam.zoom) < 0.0004);
+};
 function frame(now) {
+  if (now - lastFrame < 10) { requestAnimationFrame(frame); return; }   // 120 Hz screens: 60 a second is plenty
   const dt = Math.min(100, now - lastFrame); lastFrame = now;
   const gp = glidePos(now);
   if (gp) {
@@ -574,7 +594,9 @@ function frame(now) {
     // turn smoothly: the arrow eases round fairly quickly, the map follows more gently behind it
     S.dispHead = turnToward(S.dispHead, S.heading, dt, 300, 120);
     S.camHead = turnToward(S.camHead, (S.dispHead + turnLean() + 360) % 360, dt, 650, 60);
-    player.setLngLat(gp).setRotation(S.dispHead);
+    if (!shown || shown[0] !== gp[0] || shown[1] !== gp[1] || Math.abs(angDiff(shown[2], S.dispHead)) > 0.02) {
+      player.setLngLat(gp).setRotation(S.dispHead); shown = [gp[0], gp[1], S.dispHead];
+    }
     // camera follows you, but never while a finger/mouse is on the map
     if (S.follow && !S.camBusy && !S.touching) {
       const cam = { center: gp };
@@ -585,12 +607,12 @@ function frame(now) {
           cam.zoom = z + clamp((autoZoom() - z) * (1 - Math.exp(-dt / 1400)), -cap, cap);
         }
       }
-      map.jumpTo(cam);
+      if (!still(cam)) map.jumpTo(cam);
     }
   }
-  syncMini();
+  if (miniOn) syncMini();
   if (now - lastAhead > 250) { lastAhead = now; trimRoute(); }
-  if (now - lastExtras > 500) { lastExtras = now; ensureExtras(map, true); ensureExtras(mini, false); }
+  if (now - lastExtras > 500) { lastExtras = now; checkMini(); ensureExtras(map, true); ensureExtras(mini, false); }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
@@ -650,11 +672,20 @@ function followCamera(instant) {
 window.addEventListener('resize', () => { if (isHeading() && S.follow) map.setPadding(drivePadding()); });
 
 // radar: rounded-rectangle minimap with a north marker riding the edge
+// Hidden on PC, on phones held upright and while on a route: then it must not draw at all (it used to redraw all the time).
+let miniOn = false, miniAt = '';
+function checkMini() {
+  const on = getComputedStyle($('radarBox')).display !== 'none';
+  if (on && !miniOn) { miniAt = ''; mini.resize(); mini.getSource('route')?.setData(routeData()); mini.getSource('route-done')?.setData(trailData()); }
+  miniOn = on;
+}
 function syncMini() {
   const following = S.follow && S.disp;
   const c = following ? S.disp : map.getCenter().toArray();
   const brg = isHeading() ? (following ? S.camHead : map.getBearing()) : map.getBearing();
-  mini.jumpTo({ center: c, bearing: brg, zoom: clamp(map.getZoom() - 1.4, 3, 16) });
+  const mz = clamp(map.getZoom() - 1.4, 3, 16), at = [c[0].toFixed(7), c[1].toFixed(7), brg.toFixed(2), mz.toFixed(3), S.dispHead.toFixed(1), !!S.disp].join();
+  if (at === miniAt) return; miniAt = at;
+  mini.jumpTo({ center: c, bearing: brg, zoom: mz });
   const r = $('radar'), W = r.clientWidth, H = r.clientHeight;
   const a = toRad(-brg), sx = Math.sin(a), cy = -Math.cos(a);
   const t = Math.min((W / 2 - 10) / (Math.abs(sx) || 1e-6), (H / 2 - 10) / (Math.abs(cy) || 1e-6));
@@ -740,7 +771,8 @@ function areaLookup() {
     } catch {}
   }, 600);
 }
-setInterval(() => { if (S.pos) { lastArea = 0; areaLookup(); } }, 10000);
+let areaAt = null;   // only ask again once we've moved
+setInterval(() => { if (S.pos && document.visibilityState === 'visible' && !net.off && (!areaAt || haversine(areaAt, S.pos) > 30)) { areaAt = S.pos; lastArea = 0; areaLookup(); } }, 10000);
 
 // ---------- search ----------
 let searchT, searchAbort, results = [], selIdx = -1;
@@ -827,12 +859,14 @@ async function searchPlaces(q, signal) {
   } else if (!/\d/.test(q) && q.trim().length >= 4) {
     houseP = new Promise(r => setTimeout(r, 900)).then(() => houseSearch(q.trim(), c, 15000, signal)).catch(e => { if (e.name === 'AbortError') throw e; return []; });
   }
+  houseP?.catch(() => {});   // typing on cancels it: not an error
   const houseNo = (q.match(/^\s*(\d+[a-z]?)\s+\D/i) || [])[1];
   const dLat = 0.45, dLng = 0.45 / Math.max(0.2, Math.cos(c[1] * Math.PI / 180));
   const bbox = [c[0] - dLng, c[1] - dLat, c[0] + dLng, c[1] + dLat].map(v => v.toFixed(4)).join(',');
+  let failed = 0; const down = e => { if (e.name === 'AbortError') throw e; failed++; return { features: [] }; };
   const [near, far] = await Promise.all([
-    fetch(`${PHOTON}/api/?q=${encodeURIComponent(q)}&limit=10&bbox=${bbox}`, { signal }).then(r => r.json()).catch(e => { if (e.name === 'AbortError') throw e; return { features: [] }; }),
-    fetch(`${PHOTON}/api/?q=${encodeURIComponent(q)}&limit=8&lon=${c[0]}&lat=${c[1]}`, { signal }).then(r => r.json()).catch(e => { if (e.name === 'AbortError') throw e; return { features: [] }; })
+    fetch(`${PHOTON}/api/?q=${encodeURIComponent(q)}&limit=10&bbox=${bbox}`, { signal }).then(r => r.json()).catch(down),
+    fetch(`${PHOTON}/api/?q=${encodeURIComponent(q)}&limit=8&lon=${c[0]}&lat=${c[1]}`, { signal }).then(r => r.json()).catch(down)
   ]);
   if (houseP) {
     const addH = (list, hs) => { let n = 0; for (const h of hs.slice(0, 4)) if (!list.some(o => o.name === h.name && haversine(o.ll, h.ll) < 50)) { list.splice(n++, 0, h); } return n; };
@@ -849,6 +883,7 @@ async function searchPlaces(q, signal) {
   for (const r of [...local, ...world]) {
     if (!out.some(o => o.name === r.name && haversine(o.ll, r.ll) < 1500)) out.push(r);
   }
+  if (!out.length && failed === 2) throw new Error('search down');   // no signal or server down: say so rather than "No results"
   return out.slice(0, 8);
 }
 function quickList(withMine) {
@@ -868,7 +903,7 @@ async function doSearch(q) {
     searchAbort?.abort(); searchAbort = new AbortController();
     results = await searchPlaces(q, searchAbort.signal);
     selIdx = -1; paintResults();
-  } catch (err) { if (err.name !== 'AbortError') toast('Search failed. Check your connection.'); }
+  } catch (err) { if (err.name === 'AbortError') return; results = []; $('results').innerHTML = '<li><small>Search needs a connection. Try again when you have signal.</small></li>'; $('results').classList.add('show'); }
 }
 function paintResults() {
   const ul = $('results');
@@ -926,6 +961,10 @@ async function setDest(ll, name, keepStops) {
     setFollow(false); map.flyTo({ center: ll, zoom: 15, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
     return;
   }
+  await previewRoute();
+}
+// phone: work out the route and show it with START, times and other routes
+async function previewRoute() {
   S.navActive = false; S.trail = []; document.body.classList.add('preview'); window.viNavChange?.();
   await route();
   if (S.route) {
@@ -939,7 +978,7 @@ async function setDest(ll, name, keepStops) {
 const MAX_STOPS = 8;
 function addStop(ll, name) {
   S.addingStop = false; document.body.classList.remove('addStop');
-  if (S.stops.length >= MAX_STOPS) { toast(`Up to ${MAX_STOPS} stops`); return; }
+  if (S.stops.length >= MAX_STOPS) { renderStops(); toast(`Up to ${MAX_STOPS} stops`); return; }
   S.stops.push({ ll, name: name || 'Stop' }); window.viFx?.('waypoint');
   toast(`Stop added: ${name || 'Stop'}`);
   renderStops(); rerouteStops();
@@ -955,6 +994,7 @@ function moveStop(i, d) {
   if (!S.dest) return;
   const all = [...S.stops, { ll: S.dest.ll, name: S.dest.name }], j = i + d;
   if (i < 0 || j < 0 || j >= all.length) return;
+  cancelAddStop();   // or making the last stop the destination would add it as another stop
   [all[i], all[j]] = [all[j], all[i]];
   const last = all.pop(); S.stops = all; window.viFx?.('select');
   if (last.ll !== S.dest.ll) setDest(last.ll, last.name, true);
@@ -1017,6 +1057,9 @@ stopBar.addEventListener('click', e => {
 function startNav() {
   if (!S.route) return;
   S.navActive = true; S.alts = null; S.trail = []; trimAt = null; drawRoute(); document.body.classList.remove('preview'); window.viNavChange?.();
+  // face along the route straight away: parked phones may not send another GPS fix until you move
+  const pr = S.pos && S.profile !== 'foot' && projectOnRoute(S.pos);
+  if (pr && pr.d < 35) { S.heading = S.dispHead = S.camHead = routeBrg(S.route.coords, pr, 15); S.courseAt = Date.now(); }
   window.viFx?.('select'); S.zoomHold = 0; setCamMode('heading');
   corridor(S.route);
 }
@@ -1033,6 +1076,7 @@ async function modeTimes() {
   await Promise.all(MODES.map(([m]) => (m === 'car' ? carRoute(ll, { overview: false, signal: timesAbort.signal })
     : fetch(`${ROUTERS[m]}${pts}?overview=false`, { signal: timesAbort.signal }).then(r => r.json()))
     .then(j => { if (j.routes?.[0]) t[m] = j.routes[0].duration; }).catch(() => {})));
+  if (S.route) t[S.profile] = S.route.dur;   // the chosen mode shows the time of the route on screen
   document.querySelectorAll('.modeSeg').forEach(el => paintModeSeg(el, t));
 }
 function paintModeSeg(el, t) {
@@ -1051,8 +1095,8 @@ let routeAbort;
 async function route() {
   const origin = (PC && S.from) ? S.from.ll : S.pos;
   if (!S.dest || !origin) return;
-  routeAbort?.abort(); routeAbort = new AbortController();
-  let timedOut = false; const tm = setTimeout(() => { timedOut = true; routeAbort.abort(); }, 9000);
+  routeAbort?.abort(); const ctl = routeAbort = new AbortController();
+  let timedOut = false; const tm = setTimeout(() => { timedOut = true; ctl.abort(); }, 16000);   // room for Valhalla to time out (6 s) and OSRM to answer
   S.routing = true;
   try {
     // tell the router which way we're facing so it doesn't send us into a U-turn
@@ -1062,10 +1106,11 @@ async function route() {
     const pts = [origin, ...S.stops.map(s => s.ll), S.dest.ll].map(p => `${p[0]},${p[1]}`).join(';');
     const url = `${ROUTERS[S.profile]}${pts}?overview=full&geometries=geojson&steps=true${alts}${brg}`;
     const j = S.profile === 'car'
-      ? await carRoute([origin, ...S.stops.map(s => s.ll), S.dest.ll], { alts: true, heading: moving ? S.heading : null, signal: routeAbort.signal, fallback: url })
-      : await (await fetch(url, { signal: routeAbort.signal })).json();
-    setOffline(false);
-    if (j.code !== 'Ok' || !j.routes?.length) { if (!S.route) toast('No route found to there.'); return; }
+      ? await carRoute([origin, ...S.stops.map(s => s.ll), S.dest.ll], { alts: true, heading: moving ? S.heading : null, signal: ctl.signal, fallback: url })
+      : await (await fetch(url, { signal: ctl.signal })).json();
+    if (ctl.signal.aborted || !S.dest) return;   // route cleared or changed while we waited
+    setOffline(false); S.routedAt = origin;
+    if (j.code !== 'Ok' || !j.routes?.length) { S.retryAt = Date.now() + 60000; if (!S.route) toast('No route found to there.'); return; }
     const mk = rt => ({ coords: rt.geometry.coordinates, dist: rt.distance, dur: rt.duration,
       steps: rt.legs.flatMap((l, li) => l.steps.map(st => Object.assign(st, { leg: li }))),
       legs: rt.legs.map(l => ({ dur: l.duration, dist: l.distance, coords: l.steps.flatMap((st, k) => (st.geometry?.coordinates || []).slice(k ? 1 : 0)) })) });
@@ -1076,12 +1121,13 @@ async function route() {
     drawRoute(); if (PC) renderDirections(); else progress();
     if (PC || !S.navActive) modeTimes(); else corridor(S.route);
   } catch (e) {
-    if (e.name === 'AbortError' && !timedOut) return;   // replaced by a newer request
+    if (ctl.signal.aborted && !timedOut) return;   // replaced by a newer request, or cleared
+    S.retryAt = Date.now() + 8000; S.routedAt = null;
     // no signal at all: the banner says so and the reroute waits for signal; otherwise it's the router
     if (await probe()) { if (e.name !== 'AbortError' || !S.route) toast('Routing server slow. Retrying...'); }
     else if (!S.route) toast('No signal. Try again when you have data.');
   }
-  finally { clearTimeout(tm); S.routing = false; }
+  finally { clearTimeout(tm); if (routeAbort === ctl) S.routing = false; }
 }
 // Car route from Valhalla in OSRM format; any failure (server down, no route, bad answer) asks OSRM instead.
 async function carRoute(ll, { alts = false, heading = null, overview = true, signal, fallback, closed, valhallaOnly } = {}) {
@@ -1109,10 +1155,14 @@ async function carRoute(ll, { alts = false, heading = null, overview = true, sig
   if (Object.keys(co).length) q.costing_options = { auto: co };
   if (closed?.length) q.exclude_locations = closed;   // points on closed roads (TomTom, Settings)
   if (!overview) Object.assign(q, { directions_type: 'none' });
+  // a server that hangs counts as down too: give it 6 seconds, then ask OSRM
+  const vc = new AbortController(), stop = () => vc.abort(), vt = setTimeout(stop, 6000);
+  signal?.addEventListener('abort', stop); if (signal?.aborted) stop();
   try {
-    const j = await (await fetch(`${VALHALLA}?json=${encodeURIComponent(JSON.stringify(q))}`, { signal })).json();
+    const j = await (await fetch(`${VALHALLA}?json=${encodeURIComponent(JSON.stringify(q))}`, { signal: vc.signal })).json();
     if (j.code === 'Ok' && j.routes?.length) { j.routes.forEach(fixValhalla); return j; }
-  } catch (e) { if (e.name === 'AbortError') throw e; }
+  } catch (e) { if (signal?.aborted) throw e; }
+  finally { clearTimeout(vt); signal?.removeEventListener('abort', stop); }
   if (valhallaOnly) return null;
   const url = fallback || `${ROUTERS.car}${ll.map(p => `${p[0]},${p[1]}`).join(';')}?` + (overview ? 'overview=full&geometries=geojson&steps=true' : 'overview=false');
   return (await fetch(url, { signal })).json();
@@ -1250,7 +1300,7 @@ function mainRoadsFirst(rs) {
 // and the part you've driven is left to the faded trail underneath.
 function ahead(C) {
   if (!S.navActive || !S.disp || C.length < 2) return C;
-  const pr = projectOn(C, S.disp);
+  const pr = nearRoute(C, S.disp, S.snap?.i);
   return [pr.pt, ...C.slice(pr.i + 1)];
 }
 function routeData() {
@@ -1277,7 +1327,7 @@ function trimRoute() {
     if (S.trail.length > 4000) S.trail = S.trail.filter((p, i) => i % 2 === 0 || i > 2000);   // thin out the oldest half on very long trips
   }
   const d = routeData(), t = trailData();
-  for (const m of [map, mini]) { m.getSource('route')?.setData(d); m.getSource('route-done')?.setData(t); }
+  for (const m of miniOn ? [map, mini] : [map]) { m.getSource('route')?.setData(d); m.getSource('route-done')?.setData(t); }
   placeBubbles();
 }
 function altData() {
@@ -1286,7 +1336,7 @@ function altData() {
 }
 function pickAlt(i) {
   if (!S.alts?.[i] || i === S.altIdx) return;
-  S.altIdx = i; S.route = S.alts[i]; S.stepIdx = 0; window.viFx?.('select');
+  S.altIdx = i; S.route = S.alts[i]; S.stepIdx = 0; S.snap = null; window.viFx?.('select');
   drawRoute(); if (PC) renderDirections(); else progress(); paintAlts();
 }
 function paintAlts() {
@@ -1294,7 +1344,7 @@ function paintAlts() {
   const a = S.alts || [];
   box.hidden = a.length < 2 || S.navActive || !S.route;
   const best = Math.min(...a.map(r => r.dur));
-  box.innerHTML = a.map((r, i) => `<button data-alt="${i}" class="${i === S.altIdx ? 'on' : ''}"><b>${esc(fmtTime(r.dur))}</b><small>${esc(fmtDist(r.dist))}${r.dur === best ? ' · fastest' : ' · +' + esc(fmtTime(r.dur - best))}${r.main ? ' · main roads' : ''}</small></button>`).join('');
+  box.innerHTML = a.map((r, i) => `<button data-alt="${i}" class="${i === S.altIdx ? 'on' : ''}"><b>${esc(fmtTime(r.dur))}</b><small>${esc(fmtDist(r.dist))}${r.dur === best ? ' · fastest' : r.dur - best < 30 ? ' · same time' : ' · +' + esc(fmtTime(r.dur - best))}${r.main ? ' · main roads' : ''}</small></button>`).join('');
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-alt]'); if (b) pickAlt(+b.dataset.alt); });
 function drawRoute() {
@@ -1405,6 +1455,8 @@ $('dirSwap').onclick = () => {
 
 
 function clearRoute() {
+  routeAbort?.abort(); routeAbort = null; S.routing = false; timesAbort?.abort();   // or an answer still on its way would bring the route back
+  corrJob++;   // stop downloading the map along it
   S.navActive = false; S.alts = null; document.body.classList.remove('preview'); window.viNavChange?.();
   if (S.dest) window.viFx?.('clear');
   if (S.camMode === 'heading') setCamMode('north');
@@ -1437,52 +1489,73 @@ function stepText(st) {
 
 function progress() {
   const R = S.route; if (!R || !S.pos) return;
-  if (S.navActive && S.stops.length && haversine(S.pos, S.stops[0].ll) < 35) {
-    const st = S.stops.shift(); toast('Stop reached: ' + st.name, 4000); window.viFx?.('waypoint'); window.viSay?.('Stop reached. ' + st.name, true);
-    renderStops(); S.lastReroute = Date.now(); route(); return;
-  }
   const pr = S.snap || projectOnRoute(S.pos);
-  const best = pr.d, bestI = pr.i;
+  const best = pr.d, bestI = pr.i, g = geo(R), done = g.cum[bestI] + haversine(R.coords[bestI], pr.pt);   // metres driven along the route
+  // at a stop: near its pin, or at the end of the road the route takes to it (a house can be well back from the road)
+  if (S.navActive && S.stops.length && (haversine(S.pos, S.stops[0].ll) < 35 || (R.legs?.length > 1 && best < 30 && g.cum[g.legEnd] - done < 20))) {
+    const st = S.stops.shift(); toast('Stop reached: ' + st.name, 4000); window.viFx?.('waypoint'); window.viSay?.('Stop reached. ' + st.name, true);
+    if (R.legs?.length > 1) { S.route = dropLeg(R); S.stepIdx = 0; S.snap = null; }   // carry on with the rest straight away, even with no signal
+    renderStops(); drawRoute(); S.lastReroute = Date.now(); if (R !== S.route) progress(); if (!net.off) route(); return;
+  }
   // off route: two fixes in a row clearly away from the line -> reroute straight away
   const tol = clamp(S.acc || 20, 20, 45) + 10;
   S.offCount = best > tol ? S.offCount + 1 : 0;
-  if (S.offCount >= 2 && !S.routing && !net.off && Date.now() - S.lastReroute > 3000) {
+  // still in the same spot as the last route was asked from (parked away from any road): asking again gives the same answer
+  const moved = !S.routedAt || haversine(S.pos, S.routedAt) > 20 || Date.now() - S.lastReroute > 60000;
+  if (S.offCount >= 2 && moved && !S.routing && !net.off && Date.now() - S.lastReroute > 3000) {
     S.lastReroute = Date.now(); toast('Recalculating...', 1500); route();
   }
   if (net.off) netText();
-  let remain = haversine(S.pos, R.coords[bestI + 1] || R.coords[bestI]);
-  for (let i = bestI + 1; i < R.coords.length - 1; i++) remain += haversine(R.coords[i], R.coords[i + 1]);
-  while (S.stepIdx < R.steps.length - 1) {
-    const st = R.steps[S.stepIdx + 1];
-    const passed = haversine(S.pos, st.maneuver.location) < 25;
-    if (passed || nearestIdx(R.coords, st.maneuver.location) < bestI) S.stepIdx++; else break;
-  }
+  const total = g.cum[g.cum.length - 1], remain = total - done + (best > tol ? best : 0);
+  // a turn is done once we're at it, not 25 m before: the arrow and instruction stay up while waiting at the junction
+  while (S.stepIdx < R.steps.length - 1 && g.cum[g.at[S.stepIdx + 1]] - done < 8) S.stepIdx++;
   const next = R.steps[Math.min(S.stepIdx + 1, R.steps.length - 1)];
   guides();
   const { arrow, txt } = stepText(next);
   const ref = (next.ref || '').split(';')[0].replace(/\s+/g, '');
   $('navArrow').innerHTML = arrowSvg(arrow);
-  S.nextDist = haversine(S.pos, next.maneuver.location);
+  // along the road, not as the crow flies (on a bendy road the turn can be much further than it looks)
+  S.nextDist = Math.max(haversine(S.pos, next.maneuver.location), g.cum[g.at[Math.min(S.stepIdx + 1, R.steps.length - 1)]] - done);
   const mv = next.maneuver, turnAmt = Math.abs(angDiff(mv.bearing_before ?? 0, mv.bearing_after ?? 0));
   S.nextTurn = mv.type !== 'arrive' && mv.bearing_after != null && turnAmt > 25 ? { at: mv.location, after: mv.bearing_after } : null;
-  $('navDist').textContent = fmtDist(S.nextDist);
+  $('navDist').textContent = S.nextDist < 27 ? 'Now' : fmtDist(S.nextDist);
   $('navInstr').textContent = txt;
   $('navRef').textContent = ref;
   $('nav').className = T().ui !== 'uk' ? '' : /^M\d/i.test(ref) ? 'sign-m' : /^A\d/i.test(ref) ? 'sign-p' : 'sign-l';
-  const eta = R.dur * (remain / Math.max(R.dist, 1));
+  const eta = R.dur * (remain / Math.max(total, 1));
   const at = new Date(Date.now() + eta * 1000);
   const hhmm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
   $('radarDist').textContent = `${fmtDist(remain)}  ·  ${fmtTime(eta)}  ·  ${hhmm}`;
-  $('tripEta').textContent = hhmm + ' arrival';
+  $('tripEta').innerHTML = hhmm + '<i> arrival</i>';
   $('tripMeta').textContent = `${fmtTime(eta)} · ${fmtDist(remain)}`;
   if (remain < 30) { toast('You have arrived at ' + S.dest.name, 4000); if (S.navActive) window.viArrived?.(S.dest.name); clearRoute(); }
 }
-const idxCache = new WeakMap();
-function nearestIdx(coords, ll) {
-  const m = idxCache.get(ll); if (m != null) return m;
-  let best = Infinity, bi = 0;
-  for (let i = 0; i < coords.length; i++) { const d = Math.abs(coords[i][0] - ll[0]) + Math.abs(coords[i][1] - ll[1]); if (d < best) { best = d; bi = i; } }
-  idxCache.set(ll, bi); return bi;
+// Distances along a route, worked out once: cum[i] = metres from the start to point i, at[k] = the point where
+// step k happens, legEnd = the point where the first leg ends. Steps are placed in order and by how far along they
+// should be, because a route that comes back the way it went passes the same junction twice.
+const geoCache = new WeakMap();
+function geo(R) {
+  const hit = geoCache.get(R); if (hit) return hit;
+  const C = R.coords, cum = [0];
+  for (let i = 1; i < C.length; i++) cum.push(cum[i - 1] + haversine(C[i - 1], C[i]));
+  const at = []; let from = 0, want = 0;
+  for (const st of R.steps) {
+    const ll = st.maneuver.location; let bi = from, bs = Infinity;
+    for (let i = from; i < C.length; i++) {
+      const d = haversine(C[i], ll), sc = d < 3 ? Math.abs(cum[i] - want) / 1e6 : d;   // on the spot: the one nearest the expected distance
+      if (sc < bs) { bs = sc; bi = i; }
+    }
+    at.push(from = bi); want += st.distance || 0;
+  }
+  const n = R.steps.findIndex(st => st.leg > 0);
+  const g = { cum, at, legEnd: n > 0 ? at[n] : C.length - 1 };
+  geoCache.set(R, g); return g;
+}
+// what's left of a route once its first stop is done
+function dropLeg(R) {
+  const l = R.legs[0];
+  return { ...R, coords: R.coords.slice(geo(R).legEnd), dist: R.dist - l.dist, dur: R.dur - l.dur, legs: R.legs.slice(1),
+    steps: R.steps.filter(st => st.leg > 0).map(st => ({ ...st, leg: st.leg - 1 })) };
 }
 
 // Direction of the route around a point: from `back` metres behind it to the same distance ahead,
@@ -1501,16 +1574,34 @@ function routeBrg(C, snap, back) {
   const a = walk(-1), b = walk(1), dx = (b[0] - a[0]) * k, dy = (b[1] - a[1]) * kl;
   return dx || dy ? (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360 : snap.brg;
 }
-function projectOnRoute(p) { return projectOn(S.route.coords, p); }
-function projectOn(C, p) {
+// Where we are on the route. Only the leg being driven counts: a trip out to a stop and back uses the same road
+// twice, and matching the way back skipped the stop (or "arrived" before setting off).
+function projectOnRoute(p) {
+  const R = S.route, end = R.legs?.length > 1 ? geo(R).legEnd : R.coords.length - 1;
+  return nearRoute(R.coords, p, S.snap?.i, end);
+}
+// Prefer the stretch around the last known point, and a stretch going the way we're heading, over a slightly closer one elsewhere.
+function nearRoute(C, p, prev, end = C.length - 1) {
+  const all = projectOn(C, p, 0, end);
+  if (prev == null || prev >= end) return all;
+  let a = prev, b = prev, d = 0;
+  while (a > 0 && d < 60) { d += haversine(C[a], C[a - 1]); a--; }
+  d = 0; while (b < end && d < 250) { d += haversine(C[b], C[b + 1]); b++; }
+  const near = projectOn(C, p, a, b);
+  return near.sc <= all.sc + 12 ? near : all;
+}
+function projectOn(C, p, from = 0, to = C.length - 1) {
   const k = Math.cos(toRad(p[1])) * 111320, kl = 110540;
-  let best = { d: Infinity, i: 0, pt: p, brg: 0 };
-  for (let i = 0; i < C.length - 1; i++) {
+  let best = { d: Infinity, sc: Infinity, i: from, pt: C[from] || p, brg: 0 };
+  for (let i = from; i < to; i++) {
     const a = C[i], b = C[i + 1];
     const ax = (a[0] - p[0]) * k, ay = (a[1] - p[1]) * kl, dx = (b[0] - a[0]) * k, dy = (b[1] - a[1]) * kl;
     const L = dx * dx + dy * dy; const t = L ? clamp(-(ax * dx + ay * dy) / L, 0, 1) : 0;
     const d = Math.hypot(ax + t * dx, ay + t * dy);
-    if (d < best.d) best = { d, i, pt: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], brg: (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360 };
+    if (d - 0.5 > best.sc) continue;
+    const brg = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+    const sc = d + (S.gpsHead != null && Math.abs(angDiff(brg, S.gpsHead)) > 120 ? 15 : 0);   // the other direction of the same road
+    if (sc < best.sc - 0.01) best = { d, sc, i, pt: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], brg };
   }
   return best;
 }
@@ -1655,7 +1746,7 @@ function guides() {
     if (h !== b.html) { b.html = h; b.el.innerHTML = h; }
     // fetch road data (with traffic lights) around the junction if we haven't got it yet
     const k = limKey(st.maneuver.location[0], st.maneuver.location[1]), c = limTiles.get(k);
-    if (!limitBusy && (!c || (!c.busy && !c.ways && !(c.fail && Date.now() - c.fail < 20000)))) {
+    if (!limitBusy && !net.off && (!c || (!c.busy && !c.ways && !(c.fail && Date.now() - c.fail < 20000)))) {
       limitBusy = true; limFetch(k).finally(() => { limitBusy = false; guides(); });
     }
   }
@@ -1698,6 +1789,7 @@ const limKey = (lng, lat) => Math.floor(lng / (LIM_T * 1.6)) + ',' + Math.floor(
 // Tiles downloaded along a route on START only hold the roads near the route ('part'). That's all we
 // need while following it; once off route (or not navigating) the full tile is fetched as usual.
 function limNeed(c) {
+  if (net.off) return false;
   if (!c) return true;
   if (c.busy || (c.fail && Date.now() - c.fail < 20000)) return false;
   if (!c.ways) return true;
@@ -1768,13 +1860,14 @@ function netText() {
   if (PC) return;
   const nav = $('nav'), nb = $('netBanner'), r = !nav.hidden && nav.offsetParent && nav.getBoundingClientRect();
   nb.style.top = net.off && r?.height ? Math.round(r.bottom + 8) + 'px' : '';
-  const below = net.off ? Math.round(nb.getBoundingClientRect().bottom + 8) + 'px' : '';
+  const below = net.off ? Math.round(nb.getBoundingClientRect().bottom + 8) + 'px' : r?.height ? Math.round(r.bottom + 8) + 'px' : '';   // long instructions make the panel taller
   for (const id of ['toast', 'camAlert']) if ($(id)) $(id).style.top = below;   // camera alerts never hide under the banner
 }
 function setOffline(off) {
   if (net.off === off) return;
   net.off = off; $('netBanner').hidden = !off; document.body.classList.toggle('offline', off); netText();
   clearInterval(net.probeT); net.probeT = off ? setInterval(probe, 15000) : 0;
+  S.retryAt = 0;
   if (off || !S.navActive || !S.route) return;
   if (S.offCount >= 2 && !S.routing) { S.lastReroute = Date.now(); toast('Recalculating...', 1500); route(); }
   else corridor(S.route);   // fill in anything we missed
@@ -1928,6 +2021,7 @@ function layoutButtons() {
   ft.style.top = (!n.hidden && document.body.classList.contains('routing')) ? (n.getBoundingClientRect().bottom + 12) + 'px' : '';
   // PC has its own fixed layout; other wide screens stack the lower buttons under the compass column
   fb.style.top = (!PC && innerWidth > 700) ? (ft.getBoundingClientRect().bottom + 12) + 'px' : '';
+  netText();
 }
 new ResizeObserver(layoutButtons).observe($('nav'));
 new ResizeObserver(layoutButtons).observe($('fabsTop'));

@@ -846,7 +846,7 @@ function loadLights() {
 map.on('moveend', () => { if (D.lights) loadLights(); });
 
 // ============ fixed speed cameras (OpenStreetMap), with a warning on approach ============
-function camPoints() { const out = gbCams ? gbCams.slice() : []; for (const c of Object.values(camStore)) out.push(...(c.p || [])); return out; }
+function camPoints() { const out = gbCams ? gbCams.slice() : []; for (const [k, c] of Object.entries(camStore)) if (!inGB(...k.split(',').map(Number))) out.push(...(c.p || [])); return out; }
 function camData() {
   return { type: 'FeatureCollection', features: camPoints().map(([lon, lat, sp]) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { sp: sp || '' } })) };
 }
@@ -885,16 +885,18 @@ async function loadCell(x, y) {
   map.getSource('x-cams')?.setData(camData());
 }
 // the whole of GB + Ireland comes from cams-gb.json (refreshed weekly by a GitHub job); live lookups only elsewhere
-let gbCams = null, gbBox = null;
-fetch('cams-gb.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
+let gbCams = null, gbBox = null, gbTried = false;   // gbTried: no live lookups before we know whether the file loaded
+const loadGbCams = () => fetch('cams-gb.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => {
   if (!j?.p?.length) return; gbCams = j.p; gbBox = j.bbox; map.getSource('x-cams')?.setData(camData());
-}).catch(() => {});
+}).catch(() => {}).finally(() => { gbTried = true; if (D.cams) loadCams(); });
+loadGbCams();
+setInterval(() => { if (!gbCams) loadGbCams(); }, 60000);   // no signal at start: try again
 const inGB = (x, y) => gbBox && (x + 0.5) * CELL > gbBox[0] && (x + 0.5) * CELL < gbBox[2] && (y + 0.5) * CELL > gbBox[1] && (y + 0.5) * CELL < gbBox[3];
 function loadCams() {
   if (camT) return;                      // one queued check is enough (the map moves every frame while following)
   camT = setTimeout(() => {
     camT = null;
-    if (!D.cams) return;
+    if (!D.cams || !gbTried) return;
     const want = [];
     const add = (lon, lat) => { const x = Math.floor(lon / CELL), y = Math.floor(lat / CELL); for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) if (!want.some(w => w[0] === x + dx && w[1] === y + dy)) want.push([x + dx, y + dy]); };   // nearest first
     if (S.pos) add(S.pos[0], S.pos[1]);
@@ -910,7 +912,14 @@ map.getSource('x-cams')?.setData(camData());
 // warning when driving towards one (works in every style, not just GTA)
 let actx; function beep(n = 2) { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); [0, 0.22].slice(0, n).forEach(t => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 1320; o.type = 'sine'; g.gain.setValueAtTime(0.0001, actx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, actx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + t + 0.16); o.connect(g).connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.18); }); } catch {} }
 const camBox = document.createElement('div'); camBox.id = 'camAlert'; camBox.hidden = true; document.body.appendChild(camBox);
-let camWarned = '';
+const camWarned = new Map();   // camera -> when we last warned. Coming back past it later warns again; two poles at one site warn once
+const CAM_AGAIN = 3 * 60000;
+function camSeen(c) {
+  const now = Date.now(); let seen = false;
+  for (const [k, w] of camWarned) { if (now - w.t > CAM_AGAIN) camWarned.delete(k); else if (V.haversine(w.c, c) < 120) { w.t = now; seen = true; } }
+  if (!seen) camWarned.set(c.slice(0, 2).join(), { c, t: now });
+  return seen;
+}
 const brg = (a, b) => { const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r), x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r); return (Math.atan2(y, x) / r + 360) % 360; };
 // possible mobile camera sites (GoSafe, Wales), opt-in: a van parks somewhere along the stretch, so the warning is wider and softer
 // sites are drawn on the map (with Speed Cameras on in Map Details) so you can see exactly where each one is
@@ -926,6 +935,7 @@ if (D.mobCams) loadMobCams();
 function nearestAhead(list, max, cone) {
   let best = null;
   for (const c of list) {
+    if (Math.abs(c[1] - S.pos[1]) > 0.012) continue;   // well over 1 km away: skip the sums (there are thousands, every second)
     const d = V.haversine(S.pos, c); if (d > max || d < 15) continue;
     const off = Math.abs(((brg(S.pos, c) - (S.heading || 0)) + 540) % 360 - 180);
     if (off < cone && (!best || d < best.d)) best = { c, d };
@@ -934,7 +944,7 @@ function nearestAhead(list, max, cone) {
 }
 setInterval(() => {
   if (PC || !S.pos || !(S.speed > 4)) { camBox.hidden = true; return; }
-  let best = D.cams && D.camAlerts ? nearestAhead(camPoints(), 600, 35) : null, mob = false;
+  let best = D.camAlerts ? nearestAhead(camPoints(), 600, 35) : null, mob = false;
   if (!best && D.mobCams && mobCams?.length) { best = nearestAhead(mobCams, 800, 45); mob = !!best; }
   if (!best) { camBox.hidden = true; return; }
   const sp = best.c[2];
@@ -943,9 +953,7 @@ setInterval(() => {
   const where = mob && best.c[3] ? String(best.c[3]).replace(/,?\s*(Denbighshire|Flintshire|Conwy|Gwynedd|Anglesey|Wrexham|Powys)\s*$/i, '') : '';
   camBox.innerHTML = `<i>${svg((window.VI_GLYPH || {})[mob ? 'mobcam' : 'speedcam'] || '')}</i><div><b>${title}</b><small>${V.fmtDist(best.d)}${sp ? ' · ' + esc(sp) + ' limit' : ''}</small>${where ? `<em>${esc(where)}</em>` : ''}</div>`;
   camBox.hidden = false;
-  const key = best.c.slice(0, 2).join(',');
-  if (key !== camWarned) {
-    camWarned = key;
+  if (!camSeen(best.c)) {
     if (D.camSound !== false) { beep(mob ? 1 : 2); try { navigator.vibrate?.(mob ? [150] : [150, 80, 150]); } catch {} }
     if (S.navActive) setTimeout(() => window.viSay?.(mob ? `Possible mobile speed camera ahead${sp ? ', ' + String(sp).replace(/\D+$/, '') + ' limit' : ''}.` : `${title} ahead${sp ? ', ' + String(sp).replace(/\D+$/, '') + ' limit' : ''}.`), 500);
   }
@@ -1130,8 +1138,6 @@ const navRaw = new URLSearchParams(location.search).get('nav');
 if (navRaw) {
   history.replaceState(null, '', location.pathname);   // a reload shouldn't route again
   const target = parseNavLink(navRaw);
-  // test builds: show what the other app sent, so the link format can be checked (remove once Domino's is confirmed)
-  if (/^[a-z.]+:/i.test(navRaw) && !/^https?:/i.test(navRaw)) setTimeout(() => V.toast('Link: ' + navRaw, 8000), 2500);
   if (!target) V.toast("Couldn't read that link");
   else (async () => {
     // wait for the map, and (on a phone) a GPS fix so the route preview can open straight away

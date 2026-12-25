@@ -24,7 +24,7 @@ Owner: Griffin (Prestatyn, North Wales). Drives for Domino's, so phone navigatio
 - `sw.js` - service worker. App files network-first; map engine (unpkg) + web fonts cache-first; OpenFreeMap tiles cache-first in a capped cache (`wrapt-tiles-v1`) so seen areas work offline. Bump `CACHE` name (`vimap-vNN`) on every release. Offline handling lives in app.js (`setOffline`, `probe`, `corridor` downloads tiles + speed limits along the route on START).
 - `fonts/` - hand-made SDF glyph PBFs (all 256 ranges must exist or MapLibre drops whole tiles). Generator: `tools/glyphs.py <font.ttf> "<Stack Name>" [raise]` (Jersey 10 was made with raise 3 so it centres in shields; needs freetype-py, numpy, scipy).
 - `cams-gb.json` - all GB/Ireland speed cameras, refreshed weekly by `.github/workflows/cams.yml` (`tools/fetch_cams.py`).
-- `mobile-cams.json` - GoSafe mobile camera sites in Wales (`[lon, lat, limit, name, county]`), refreshed by the same workflow weekly and on the 1st (`tools/fetch_mobile_cams.py`, reads the `pois` list on gosafe.org/camera-map). Used by the opt-in "Possible mobile cameras" setting (off by default, phone only): warning banner names the site, and the sites are drawn on the map (layer `x-mobcams`, van icon `poi-mobile_camera-`, shown with Speed Cameras on in Map Details).
+- `mobile-cams.json` - GoSafe mobile camera sites in Wales (`[lon, lat, limit, name, county]`), refreshed by the same workflow weekly and on the 1st (`tools/fetch_mobile_cams.py`, reads the `pois` list on gosafe.org/camera-map). Used by the opt-in "Possible mobile cameras" setting (off by default, phone only): warning banner names the site, and the sites are drawn on the map (layer `x-mobcams`, van icon `poi-mobile_camera-`, shown with Speed Cameras on in Map Details). Warnings follow the Settings switches only, not whether cameras are drawn.
 - `ROADMAP.md` - planned work.
 - `tests/` - Playwright smoke test (own `package.json`; `node_modules/` and `out/` are gitignored).
 
@@ -41,6 +41,8 @@ Owner: Griffin (Prestatyn, North Wales). Drives for Domino's, so phone navigatio
 ## Testing
 - Smoke test: `tests/smoke.mjs` (run `cd tests && npm install && npx playwright install chromium && npm run smoke`). Loads phone + PC in all seven style variants with outside servers mocked; checks JS/console errors, map loads, layout rules, PC never asks for location, all glyph ranges exist. `LIVE=1` uses the real network. Runs in GitHub Actions on every push (`.github/workflows/smoke.yml`). In Claude's cloud container set `CHROMIUM_PATH=/opt/pw-browsers/chromium`.
 - Add a check to the smoke test when adding a product rule that can break silently.
+- Following the route: use `geo(R)` (metres along the route, where each step is) and `projectOnRoute()` (current leg only), never "nearest point on the whole line" or straight-line distance: a trip out and back uses the same road twice.
+- Battery: the frame loop must draw nothing while parked (`still()`), and the mini map only runs when it's visible (`miniOn`). The "drives" smoke check counts redraws.
 - Always check: phone (390x844) and PC (1280x800), all three styles, no console errors.
 - Real-data checks on the live site after deploy.
 

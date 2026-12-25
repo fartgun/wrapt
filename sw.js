@@ -3,7 +3,7 @@
 // Map engine + web fonts: cache first (their URLs carry a version, so they never change).
 // Map tiles: cache first in their own capped cache, so every area you've seen (and every route
 // you've started, which app.js downloads on START) draws with no data. Search and routing are never cached.
-const CACHE = 'vimap-v72';
+const CACHE = 'vimap-v73';
 const LIBS = 'wrapt-libs-v1', TILES = 'wrapt-tiles-v1', TILE_CAP = 4000;
 const KEEP = [CACHE, LIBS, TILES];
 const SHELL = ['./', 'index.html', 'style.css', 'mapstyle.js', 'app.js', 'gta.js', 'places.js', 'voice.js', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'fonts/AG-Transport-Heavy.ttf', 'fonts/Jersey10-Regular.ttf'];
@@ -63,10 +63,15 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (u.origin === location.origin) {
     if (u.searchParams.has('ping')) return;   // app.js checking whether there's signal
-    e.respondWith(fetch(e.request).then(r => {
-      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+    const net = fetch(e.request).then(r => {
+      if (r.ok) { const copy = r.clone(); e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy))); }
       return r;
-    }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    });
+    e.waitUntil(net.catch(() => {}));
+    // one bar of signal: after 4 seconds open from the saved copy (exactly this version of the file, so versions never mix)
+    const slow = new Promise(r => setTimeout(r, 4000)).then(() => caches.match(e.request)).then(hit => hit || net);
+    slow.catch(() => {});
+    e.respondWith(Promise.race([net, slow]).catch(() => caches.match(e.request, { ignoreSearch: true })));
   } else if (isTile(u)) e.respondWith(cacheFirst(e.request, TILES, trimTiles));
   else if (isLib(u)) e.respondWith(cacheFirst(e.request, LIBS));
   else if (isTileJson(u)) e.respondWith(networkFirst(e.request, LIBS, 4000));

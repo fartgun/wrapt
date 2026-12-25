@@ -277,6 +277,9 @@ async function checkStops(browser, origin) {
   page.on('pageerror', e => problems.push(`JS error: ${e.message}`));
   await page.goto(origin + '/index.html', { waitUntil: 'load' });
   await page.waitForFunction(() => !!window.viPlace && !!window.__vimap?.map?.getLayer('route-line'), null, { timeout: 20000 });
+  await page.mouse.click(900, 450, { button: 'right' });
+  if (await page.isVisible('#ctx [data-a=stop]')) problems.push('right-click offers "Add stop here" with no route set');
+  await page.click('#ctx [data-a=x], #ctx button:last-child');
   await page.evaluate(async ([A, B, C]) => { const v = window.__vimap; v.S.from = { ll: A, name: 'Start' }; await v.setDest(C, 'End'); v.addStop(B, 'Middle'); }, [A, B, C]);
   await page.waitForTimeout(500);
   await page.evaluate(async D => { await window.__vimap.setDest(D, 'New end'); }, D);
@@ -561,8 +564,7 @@ async function checkSpeedLimit(browser, origin) {
   for (const pt of LONG_ACRES.slow.slice(3)) await at(pt, '20', 'Rhuddlan end (20 mph)');
   // speeding colours on the 20 mph road: amber over the limit, red at 20 x 1.1 + 2 = 24 mph
   for (const [mph, want] of [[20, ''], [21, 'near'], [23, 'near'], [24, 'over'], [40, 'over'], [15, '']]) {
-    await page.evaluate(v => { window.__vimap.S.speed = v / 2.23694; }, mph);
-    await ctx.setGeolocation({ latitude: LONG_ACRES.slow[6][1] + mph * 1e-7, longitude: LONG_ACRES.slow[6][0] });
+    await page.evaluate(([v, p]) => window.__vimap.onPos({ coords: { latitude: p[1], longitude: p[0], accuracy: 5, speed: v / 2.23694, heading: null } }), [mph, LONG_ACRES.slow[6]]);
     const got = await page.waitForFunction(w => { const el = document.getElementById('speed'); return (el.classList.contains('over') ? 'over' : el.classList.contains('near') ? 'near' : '') === w; }, want, { timeout: 5000 })
       .then(() => want, () => page.evaluate(() => document.getElementById('speed').className));
     if (got !== want) problems.push(`${mph} mph in a 20: speed box is "${got}", expected "${want || 'normal'}"`);
@@ -812,6 +814,115 @@ async function checkTurnCamera(browser, origin) {
   return problems;
 }
 
+// Bugs found by simulated drives (Dec 2026), kept from coming back. Mocked only.
+async function checkDrives(browser, origin) {
+  const problems = [];
+  const A = [-3.4074, 53.3366], B = [-3.4000, 53.3366], cors = { 'access-control-allow-origin': '*' };
+  const mid = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => [a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]);
+  let mode = 'ok', asked = 0;
+  // a straight road between each pair of points, there and back along the same line
+  const answer = pts => { const legs = pts.slice(1).map((p, i) => { const g = mid(pts[i], p, 10), d = 492;
+    return { duration: 60, distance: d, steps: [
+      { name: 'Test Road', distance: d, duration: 60, maneuver: { type: 'depart', modifier: 'straight', location: pts[i] }, geometry: { type: 'LineString', coordinates: g } },
+      { name: 'Test Road', distance: 0, duration: 0, maneuver: { type: 'arrive', modifier: 'straight', location: p }, geometry: { type: 'LineString', coordinates: [p, p] } }] }; });
+    return { code: 'Ok', routes: [{ duration: 60 * legs.length, distance: 492 * legs.length, legs, geometry: { type: 'LineString', coordinates: legs.flatMap((l, i) => l.steps[0].geometry.coordinates.slice(i ? 1 : 0)) } }] }; };
+  const open = async ({ gps = true, family = 'uk' } = {}) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block', locale: 'en-GB', timezoneId: 'Europe/London',
+      ...(gps ? { geolocation: { latitude: A[1], longitude: A[0] }, permissions: ['geolocation'] } : {}) });
+    await mockNetwork(ctx, origin, new Set());
+    await ctx.route(/(routing|valhalla1)\.openstreetmap\.de/, async route => {
+      const url = route.request().url(), val = /valhalla1/.test(url);
+      if (val) asked++;
+      if (mode === 'none') return route.fulfill({ contentType: 'application/json', headers: cors, body: '{"code":"NoRoute"}' });
+      if (mode === 'hang' && val) return;   // never answers
+      if (mode === 'slow') await new Promise(r => setTimeout(r, 700));
+      return route.fulfill({ contentType: 'application/json', headers: cors, body: JSON.stringify(answer(routePts(url))) }).catch(() => {});
+    });
+    await ctx.addInitScript(f => { try { localStorage.setItem('vimap.family.v1', JSON.stringify(f)); } catch {}
+      window.__said = []; if (window.speechSynthesis) speechSynthesis.speak = u => __said.push(u.text); }, family);
+    const page = await ctx.newPage();
+    page.on('pageerror', e => problems.push(`JS error: ${e.message}`));
+    await page.goto(origin + '/index.html', { waitUntil: 'load' });
+    await page.waitForFunction(g => !!window.viPlace && !!window.__vimap?.map.getLayer('route-line') && (!g || !!window.__vimap.S.pos), gps, { timeout: 20000 });
+    await page.evaluate(() => { window.wait = ms => new Promise(r => setTimeout(r, ms));
+      window.fix = (ll, speed = 13, heading = null) => window.__vimap.onPos({ coords: { longitude: ll[0], latitude: ll[1], accuracy: 6, speed, heading } }); });
+    return { ctx, page };
+  };
+
+  // out to a stop and back to the start along the same road: must not "arrive" before setting off, and must reach the stop first
+  let { ctx, page } = await open();
+  const rt = await page.evaluate(async ([A, B]) => {
+    const v = window.__vimap, S = v.S; S.stops = [{ ll: [B[0], B[1] + 0.0006], name: 'Customer' }];   // the house is 66 m back from the road
+    await v.setDest([A[0] + 0.0001, A[1]], 'Shop', true);
+    if (!S.route) return { gone: true };
+    v.startNav(); const R = S.route, seen = [];
+    for (const c of R.coords.slice(0, 10)) { fix(c); seen.push(S.stops.length + ':' + S.snap?.i); }
+    const before = S.stops.length; fix(R.coords[10]); const after = S.stops.length, legs = S.route?.legs.length;
+    await wait(300);
+    for (const c of R.coords.slice(11)) fix(c);
+    return { seen, before, after, legs, ended: !S.dest };
+  }, [A, B]);
+  if (rt.gone) problems.push('round trip: route cleared as "arrived" before setting off');
+  else {
+    if (rt.seen.some((s, i) => +s.split(':')[1] > i)) problems.push(`round trip: matched the way back while still driving out (${rt.seen})`);
+    if (rt.before !== 1 || rt.after !== 0) problems.push(`stop set back from the road not marked as reached at the end of its road (${rt.before} then ${rt.after} left)`);
+    if (rt.legs !== 1) problems.push(`the leg just driven is still in the route after its stop (${rt.legs} legs)`);
+    if (!rt.ended) problems.push('round trip: never arrived back');
+  }
+  // ending the route while an answer is on its way must not bring it back
+  mode = 'slow';
+  const ghost = await page.evaluate(async B => { const v = window.__vimap; v.setDest(B, 'X'); await wait(250); v.clearRoute(); await wait(1500); return !!v.S.route; }, B);
+  if (ghost) problems.push('route came back after being cleared while loading');
+  // no route: don't ask the server again on every GPS fix
+  mode = 'none'; await page.evaluate(B => window.__vimap.setDest(B, 'X'), B); asked = 0;
+  await page.evaluate(async A => { for (let i = 0; i < 8; i++) { fix(A, 0); await wait(150); } }, A);
+  if (asked) problems.push(`${asked} more route requests in a second after "No route found"`);
+  await page.evaluate(() => window.__vimap.clearRoute());
+  // Valhalla hangs: OSRM is asked instead
+  mode = 'hang';
+  if (!await page.evaluate(async B => { const v = window.__vimap; await v.setDest(B, 'X'); return !!v.S.route; }, B)) problems.push('no route when Valhalla hangs (should fall back to OSRM)');
+  mode = 'ok';
+  // UK Roads: the roundabout arrow must show on a white minor-road panel
+  const ink = await page.evaluate(() => { const v = window.__vimap, st = v.S.route?.steps[1]; if (!st) return 'no route'; const old = st.maneuver; st.maneuver = { ...old, type: 'roundabout', exit: 2 }; fix(v.S.pos, 5);
+    const c = document.querySelector('#nav.sign-l #navArrow svg circle'); return c && getComputedStyle(c).stroke; });
+  if (ink !== 'rgb(0, 0, 0)') problems.push(`roundabout arrow not black on a white UK sign panel (${ink})`);
+  await page.evaluate(() => window.__vimap.clearRoute());
+  // parked: nothing is redrawn, and the hidden mini map never is
+  const drawn = await page.evaluate(async A => { const v = window.__vimap; fix(A, 0); await wait(2500); let big = 0, small = 0; v.map.on('render', () => big++); v.mini.on('render', () => small++);
+    await wait(1500); return { big, small }; }, A);
+  if (drawn.big > 10 || drawn.small) problems.push(`parked, the map was redrawn ${drawn.big} times and the hidden mini map ${drawn.small} times in 1.5 s`);
+  // the minute check for Auto must not rebuild the map while tiles are loading
+  const rebuilt = await page.evaluate(async () => { const m = window.__vimap.map; let n = 0; const o = m.setStyle.bind(m); m.setStyle = (...a) => { n++; return o(...a); };
+    const l = m.isStyleLoaded; m.isStyleLoaded = () => false; matchMedia('(prefers-color-scheme: dark)').dispatchEvent(new Event('change')); document.querySelector('#styleBtn').click(); document.querySelector('#pkBack').click(); m.isStyleLoaded = l; return n; });
+  if (rebuilt) problems.push(`map style rebuilt ${rebuilt} times with no change of style`);
+  // no speed from the phone: don't leave the last one up
+  const mph = await page.evaluate(A => { fix(A, 15); fix(A, null); return document.getElementById('speedVal').textContent; }, A);
+  if (mph !== '0') problems.push(`speed stuck at ${mph} when the phone stops sending one`);
+  // speed cameras: warn once on the way, again when passing it later, and with the map layer switched off
+  const cam = await page.evaluate(async () => {
+    const v = window.__vimap, list = (await (await fetch('cams-gb.json')).json()).p;
+    const c = list.find(x => x[0] > -4 && list.filter(y => Math.abs(y[1] - x[1]) < 0.02 && v.haversine(x, y) < 2500).length === 1);
+    v.S.navActive = true; window.viDetails.cams = false; const now = Date.now, n = () => __said.filter(t => /camera/i.test(t)).length;
+    const pass = async () => { fix([c[0] - 0.006, c[1]], 15, 90); await wait(1800); fix([c[0] - 0.004, c[1]], 15, 90); await wait(1200); fix([c[0] + 0.02, c[1]], 15, 90); await wait(1100); return n(); };
+    const one = await pass(); Date.now = () => now() + 10 * 60000; const two = await pass(); Date.now = now; v.S.navActive = false; return [one, two];
+  });
+  if (cam.join() !== '1,2') problems.push(`camera warnings spoken: ${cam[0]} on the first pass, ${cam[1] - cam[0]} ten minutes later (expected 1 and 1, with Speed Cameras hidden on the map)`);
+  await ctx.close();
+
+  // destination picked before GPS locks on: the preview with START must open once it does
+  ({ ctx, page } = await open({ gps: false }));
+  const late = await page.evaluate(async ([A, B]) => { const v = window.__vimap; await v.setDest(B, 'X'); fix(A, 0); await wait(1500); const r = document.getElementById('tripStart').getBoundingClientRect(); return r.width > 0; }, [A, B]);
+  if (!late) problems.push('no START button when the destination was picked before GPS locked on');
+  // phone on its side while driving: panel and buttons stay on the screen and apart
+  await page.evaluate(() => window.__vimap.startNav()); await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(900);
+  const off = await page.evaluate(() => { const box = q => [...document.querySelectorAll(q)].map(e => e.getBoundingClientRect()).filter(r => r.width), nav = box('#nav')[0];
+    const b = box('#fabs button, #fabsTop button, #endTrip'); return { out: b.filter(r => r.bottom > innerHeight || r.right > innerWidth || r.top < 0).length, over: b.filter(r => r.left < nav.right && r.top < nav.bottom).length }; });
+  if (off.out || off.over) problems.push(`phone on its side: ${off.out} buttons off the screen, ${off.over} under the turn panel`);
+  await page.screenshot({ path: path.join(OUT, 'landscape-uk.png') });
+  await ctx.close();
+  return problems;
+}
+
 // Every font folder needs all 256 glyph ranges, or MapLibre drops whole tiles.
 // Possible mobile cameras (GoSafe sites): off by default, warns when turned on and driving towards a site
 async function checkMobileCams(browser, origin) {
@@ -905,6 +1016,9 @@ if (!LIVE) {
   let of; try { of = await checkOffline(browser, origin); } catch (e) { of = [`test crashed: ${e.message.split('\n')[0]}`]; }
   console.log(of.length ? `FAIL  no signal\n      ${of.join('\n      ')}` : 'ok    no signal (route downloaded on START, banner, reroute waits for signal)');
   failed += of.length ? 1 : 0;
+  let dv; try { dv = await checkDrives(browser, origin); } catch (e) { dv = [`test crashed: ${e.message.split('\n')[0]}`]; }
+  console.log(dv.length ? `FAIL  drives\n      ${dv.join('\n      ')}` : 'ok    drives (round trips, late GPS, cleared routes, parked redraws, repeat camera warnings, phone on its side)');
+  failed += dv.length ? 1 : 0;
   let qn; try { qn = await checkQuietNav(browser, origin); } catch (e) { qn = [`test crashed: ${e.message.split('\n')[0]}`]; }
   console.log(qn.length ? `FAIL  quiet map\n      ${qn.join('\n      ')}` : 'ok    quiet map (no bus stops with transport off, driving shows fuel/car parks/landmarks)');
   failed += qn.length ? 1 : 0;

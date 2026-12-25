@@ -122,6 +122,13 @@ function findTarget(pt) {
   return best;
 }
 window.viFind = findTarget;
+// for the cursor loop: searching the map 60 times a second is wasted work while nothing moves
+let seenKey = '', seenAt = 0, seen = null;
+function findStill(pt) {
+  const c = map.getCenter(), now = performance.now(), k = [pt.x.toFixed(1), pt.y.toFixed(1), c.lng, c.lat, map.getZoom(), map.getBearing(), map.getPitch()].join();
+  if (k !== seenKey || now - seenAt > 250) { seenKey = k; seenAt = now; seen = findTarget(pt); }
+  return seen;
+}
 const curOn = () => isGta() && (window.viDetails ? window.viDetails.crosshair !== false : true);   // game styles only
 const sheetUp = () => /\b(placeOpen|detailsOpen|searching|picking|pickHome)\b/.test(document.body.className);
 const openT = t => window.viPlace?.open({ name: t.name, sub: t.sub, ll: t.ll, kind: t.kind, props: t.data, blip: t.kind === 'blip' ? t.data : null });
@@ -215,7 +222,7 @@ function loop() {
   if (PC) {
     if (!mouse) { cur.hidden = true; }
     else {
-      const t = findTarget(mouse); setTarget(t);
+      const t = findStill(mouse); setTarget(t);
       cur.hidden = false; const p = t ? t.pt : mouse; place(p.x, p.y);
     }
   } else {
@@ -223,7 +230,7 @@ function loop() {
     cur.hidden = !browsing && !document.body.classList.contains('pickHome'); $('selCard').hidden = !browsing;
     if (!browsing && document.body.classList.contains('pickHome')) { const c = map.project(map.getCenter()); place(c.x, c.y); }
     if (browsing) {
-      const c = map.project(map.getCenter()); const t = findTarget(c); setTarget(t);
+      const c = map.project(map.getCenter()); const t = findStill(c); setTarget(t);
       const p = t ? t.pt : c; place(p.x, p.y); cardShow(t);
     } else { cardFor = ''; if (target) setTarget(null); }
   }
