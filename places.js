@@ -649,7 +649,7 @@ setS.innerHTML = `<div class="grab"></div>
   <h4 class="set-h phone-only">Driving</h4>
   <div class="det-rows phone-only">
     ${sw('setCamAlerts', 'Speed camera alerts', 'Warns you when driving towards a camera', (window.VI_GLYPH || {}).speedcam || '')}
-    ${sw('setMobCams', 'Possible mobile cameras', 'Off by default. Warns near spots where mobile camera vans are expected this period (GoSafe list, Wales only, updated weekly). A van may not be there.', (window.VI_GLYPH || {}).speedcam || '')}
+    ${sw('setMobCams', 'Possible mobile cameras', 'Off by default. Warns near spots where mobile camera vans work (official lists for <span id="mobAreas">Wales</span>, updated weekly). A van may not be there.', (window.VI_GLYPH || {}).speedcam || '')}
     ${sw('setCamSound', 'Alert sound', 'Beep and vibrate with the warning', 'M3 9h4l5-4v14l-5-4H3zm13.5 3a4.5 4.5 0 00-2.5-4v8a4.5 4.5 0 002.5-4z')}
     ${sw('setVoice', 'Spoken directions', 'Read out each turn while you drive', 'M12 2a3 3 0 013 3v6a3 3 0 01-6 0V5a3 3 0 013-3zm-7 9h2a5 5 0 0010 0h2a7 7 0 01-6 6.9V21h-2v-3.1A7 7 0 015 11z')}
     ${sw('setLaneGuide', 'Lane guidance', 'Show which lane to be in at junctions and roundabouts, where lanes are mapped', 'M3 3h2v18H3zm16 0h2v18h-2zM11 21v-9H8l4-6 4 6h-3v9z')}
@@ -925,13 +925,13 @@ function camSeen(c) {
   return seen;
 }
 const brg = (a, b) => { const r = Math.PI / 180, y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r), x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r); return (Math.atan2(y, x) / r + 360) % 360; };
-// possible mobile camera sites (GoSafe, Wales), opt-in: a van parks somewhere along the stretch, so the warning is wider and softer
+// possible mobile camera sites (official lists, see tools/fetch_mobile_cams.py), opt-in: a van parks somewhere along the stretch, so the warning is wider and softer
 // sites are drawn on the map (with Speed Cameras on in Map Details) so you can see exactly where each one is
 function mobData() { return { type: 'FeatureCollection', features: (mobCams || []).map(([lon, lat, sp, name]) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat] }, properties: { sp: sp || '', name: name || '' } })) }; }
 let mobLoading = false;
 function loadMobCams() {
   if (mobCams?.length || mobLoading || PC) return; mobLoading = true;
-  fetch('mobile-cams.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j?.p?.length) { mobCams = j.p; map.getSource('x-mobcams')?.setData(mobData()); } })
+  fetch('mobile-cams.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j?.p?.length) { mobCams = j.p; const a = Object.keys(j.areas || {}); if (a.length) $('mobAreas').textContent = a.join(', ').replace(/, ([^,]*)$/, ' and $1'); map.getSource('x-mobcams')?.setData(mobData()); } })
     .catch(() => {}).finally(() => { mobLoading = false; });
 }
 setInterval(() => { if (D.mobCams && !mobCams?.length) loadMobCams(); }, 60000);   // no signal at start: try again

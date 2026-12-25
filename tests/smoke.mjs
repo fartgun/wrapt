@@ -1034,11 +1034,17 @@ async function checkMobileCams(browser, origin) {
   const banner = () => page.evaluate(() => { const b = document.getElementById('camAlert'); return b.hidden ? '' : b.textContent; });
   const off = await page.evaluate(() => ({ box: document.getElementById('setMobCams').checked, mob: window.__mobCams() }));
   if (off.box || off.mob) problems.push('mobile camera warnings should be off by default');
+  const cams = JSON.parse(await readFile(path.join(ROOT, 'mobile-cams.json'), 'utf8')), areas = Object.keys(cams.areas || {});
+  if (!(cams.areas?.Wales?.n > 100)) problems.push('mobile-cams.json has no Wales sites');
+  const bad = cams.p.filter(p => !(p.length === 6 && p[0] > -11 && p[0] < 2 && p[1] > 49 && p[1] < 61 && /^\d*$/.test(p[2]) && cams.areas[p[5]]));
+  if (bad.length) problems.push(`${bad.length} bad rows in mobile-cams.json, e.g. ${JSON.stringify(bad[0])}`);
   await page.evaluate(() => { const f = document.getElementById('setCamAlerts'); if (f.checked) f.click(); });   // fixed camera alerts off, so only the mobile one can show
   await drive(); await page.waitForTimeout(1500);
   if (/mobile/i.test(await banner())) problems.push('mobile camera warning shown while the setting is off');
   await page.evaluate(() => document.getElementById('setMobCams').click());
   await page.waitForFunction(() => (window.__mobCams() || []).length > 100, null, { timeout: 10000 }).catch(() => problems.push('mobile-cams.json did not load'));
+  const label = await page.evaluate(() => document.getElementById('mobAreas').textContent);
+  if (!areas.every(a => label.includes(a))) problems.push(`Settings should name every covered area (${areas.join(', ')}), it says "${label}"`);
   await drive(); await page.waitForTimeout(1500);
   const txt = await banner();
   if (!/Possible mobile camera/.test(txt)) problems.push(`no "Possible mobile camera" warning driving towards a GoSafe site (banner: "${txt}")`);
