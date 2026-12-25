@@ -4,7 +4,6 @@
 #   python3 tools/fetch_mobile_cams.py            all areas
 #   python3 tools/fetch_mobile_cams.py Scotland   just the named areas
 import html, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request, urllib.robotparser
-from concurrent.futures import ThreadPoolExecutor
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'mobile-cams.json')
 UA = 'Mozilla/5.0 (compatible; Wrapt mobile camera list; github.com/fartgun/wrapt)'
 
@@ -54,18 +53,12 @@ def scot_links(page, base=SCOT):
     return out
 
 
-# The front page draws its map with a script, so it links to nothing. The council pages below it do list their sites.
-UNITS = ('north', 'east', 'west')
-COUNCILS = """aberdeen aberdeen-city aberdeenshire angus argyll-and-bute city-of-edinburgh clackmannanshire dumfries-and-galloway dundee
-dundee-city east-ayrshire east-dunbartonshire east-lothian east-renfrewshire edinburgh falkirk fife glasgow glasgow-city highland inverclyde
-midlothian moray na-h-eileanan-siar north-ayrshire north-lanarkshire orkney-islands perth-and-kinross renfrewshire scottish-borders
-shetland-islands south-ayrshire south-lanarkshire stirling west-dunbartonshire west-lothian""".split()
-
-
-def scot_try(path):   # a page that may not exist
-    try: return get(SCOT + path + '/')
+def scot_get(url):   # one page at a time with a pause, to go easy on a small site
+    time.sleep(0.4)
+    try: return get(url)
     except urllib.error.HTTPError as e:
-        if e.code in (404, 410): return ''
+        print(f'  Scotland: {e.code} on {url}')
+        if e.code in (404, 410): return ''   # a site taken off since the list was made
         raise
 
 
@@ -93,19 +86,17 @@ def allowed(url):
 
 def scotland():
     if not allowed(SCOT): raise ValueError('robots.txt asks us not to read the site pages')
-    pages, seen = {}, set()
-    with ThreadPoolExecutor(4) as pool:
-        for path, page in zip(UNITS, pool.map(scot_try, UNITS)): seen |= scot_links(page, SCOT + path + '/')
-        councils = sorted({p for p in seen if p.count('/') == 1} | {f'{u}/{c}' for u in UNITS for c in COUNCILS})
-        for path, page in zip(councils, pool.map(scot_try, councils)):
-            if not page: continue
-            found = {p for p in scot_links(page, SCOT + path + '/') if p.count('/') == 2}
-            print(f'  Scotland: {path} lists {len(found)} sites')
-            if not found: print('   links:', sorted(set(re.findall(r'(?:href|src)\s*=\s*["\']?([^"\'\s>]+)', page)))[:60])
-            seen |= found
-        sites = sorted(p for p in seen if p.count('/') == 2)
-        print(f'  Scotland: {len(sites)} site pages')
-        for path, page in zip(sites, pool.map(lambda p: get(SCOT + p + '/'), sites)): pages[path] = scot_site(page)
+    # the camera front page draws its map with a script and links to nothing, so start from the site's own sitemap page
+    page = scot_get(SITE + '/sitemap/')
+    seen = scot_links(page, SITE + '/sitemap/')
+    print(f'  Scotland: {len(seen)} camera pages in the sitemap')
+    if not seen: raise ValueError('no camera pages in the sitemap, it links to ' + ' '.join(sorted(set(re.findall(r'href="([^"]+)"', page)))[:40]))
+    for path in sorted(p for p in seen if p.count('/') == 1):   # council pages list their sites
+        url = SCOT + path + '/'
+        seen |= scot_links(scot_get(url), url)
+    sites = sorted(p for p in seen if p.count('/') == 2)
+    print(f'  Scotland: {len(sites)} site pages')
+    pages = {p: scot_site(scot_get(SCOT + p + '/')) for p in sites}
     print(f'  Scotland: {sum(1 for s in pages.values() if s)} are mobile sites')
     for path, s in pages.items():
         if s: yield *s, path.split('/')[1].replace('-', ' ').title().replace(' And ', ' and ')
