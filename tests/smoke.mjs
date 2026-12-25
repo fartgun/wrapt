@@ -811,7 +811,7 @@ async function checkLanes(browser, origin) {
       step('exit roundabout', 'slight left', R2, seg(R2, E), 'Coast Road', { bearing_after: 90 }, [{ location: R2 }]),
       step('arrive', 'straight', E, [E, E], '')] }] }] });
   let turnLanes = 'left|through;right';
-  for (const [family, mode, ui] of [['standard', 'light', 'std'], ['uk', null, 'uk'], ['gta6', 'day', 'gta'], ['pixel', 'night', 'px']]) {
+  for (const [family, mode, ui] of [['standard', 'light', 'std'], ['uk', null, 'uk'], ['gta6', 'day', 'gta'], ['pixel', 'night', 'px'], ['usa', null, 'usa'], ['germany', null, 'ger'], ['nightdrive', 'night', 'syn'], ['winter', 'day', 'snow']]) {
     turnLanes = 'left|through;right';
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, serviceWorkers: 'block', locale: 'en-GB', timezoneId: 'Europe/London',
       geolocation: { latitude: A[1], longitude: A[0] }, permissions: ['geolocation'] });
@@ -844,6 +844,13 @@ async function checkLanes(browser, origin) {
     s = await at(A, J, .75);
     if (s.toast < s.navB) problems.push(`${ui}: messages overlap the turn card when lanes show`);
     await page.screenshot({ path: path.join(OUT, `lanes-${ui}.png`) });
+    // phone on its side: the taller panel must not reach the speed or speed limit
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(500);
+    const hit = await page.evaluate(() => { const l = document.getElementById('limit'), was = [l.hidden, l.className, l.textContent]; l.hidden = false; l.className = ''; l.textContent = '30';
+      const n = document.getElementById('nav').getBoundingClientRect(), r = ['limit', 'speed'].filter(i => { const b = document.getElementById(i).getBoundingClientRect(); return b.width && b.top < n.bottom && b.left < n.right; });
+      [l.hidden, l.className, l.textContent] = was; return r; });
+    if (hit.length) problems.push(`${ui}: phone on its side, the turn panel with lanes covers: ${hit.join(', ')}`);
+    await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
     s = await at(J, R1, .7);
     if (s.lanes !== '10') problems.push(`${ui}: before the roundabout (first exit, left) the lanes read "${s.lanes}", expected the left one`);
     await page.waitForTimeout(600);
@@ -1080,11 +1087,13 @@ async function checkTraffic(browser, origin) {
   if (d.slow < 1 || d.clear < 1 || d.shut < 1) problems.push(`traffic not drawn (${JSON.stringify(d)})`);
   if (!await tileShown()) problems.push('Live Traffic missing from Map Details with a key set');
   if (await page.evaluate(() => window.viTraffic.usage()) !== asked.length) problems.push('monthly traffic count does not match the requests made');
-  for (const [fam, mode] of [['uk', null], ['gta6', 'night'], ['pixel', 'day']]) {
+  for (const [fam, mode] of [['uk', null], ['gta6', 'night'], ['pixel', 'day'], ['usa', null], ['germany', null], ['nightdrive', 'night'], ['winter', 'night']]) {
     await page.evaluate(([f, m]) => { localStorage.setItem('vimap.family.v1', JSON.stringify(f)); if (m) localStorage.setItem('vimap.modes.v1', JSON.stringify({ [f]: m })); }, [fam, mode]);
     await page.reload({ waitUntil: 'load' }); await ready(); await page.waitForTimeout(1000);
     d = await drawn(); if (d.slow < 1 || d.shut < 1) problems.push(`${fam}: traffic not drawn (${JSON.stringify(d)})`);
   }
+  const noCol = await page.evaluate(() => [...new Set(window.VI_THEMES.map(t => t.ui))].filter(ui => !window.viTraffic.COL[ui]));
+  if (noCol.length) problems.push(`map styles with no traffic colours of their own (COL in traffic.js): ${noCol.join(', ')}`);
   // changing the map style without a reload keeps the traffic
   for (const b of ['styleBtn', 'pkNext', 'pkGo']) { await page.click('#' + b); await page.waitForTimeout(600); }
   await page.waitForTimeout(1500); d = await drawn();

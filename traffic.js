@@ -17,9 +17,15 @@ const COL = {
   std: { clear: '#1ea362', slow: '#f9ab00', heavy: '#e8372c', queue: '#8c1713', edge: '#ffffff' },
   uk: { clear: '#00703c', slow: '#ffb000', heavy: '#d4202a', queue: '#7a0f16', edge: '#ffffff' },
   gta: { clear: '#5fd693', slow: '#ffc94d', heavy: '#ff3b3b', queue: '#9c1030', edge: '#14141c' },
-  px: { clear: '#3ccf5a', slow: '#ff9a2e', heavy: '#e8303a', queue: '#8a1538', edge: '#0c0e24' }
+  px: { clear: '#3ccf5a', slow: '#ff9a2e', heavy: '#e8303a', queue: '#8a1538', edge: '#0c0e24' },
+  // USA and Germany have yellow, orange and red roads of their own, so traffic gets a dark edge there
+  usa: { clear: '#00845a', slow: '#ffc400', heavy: '#e02020', queue: '#7a0c18', edge: '#16181c' },
+  ger: { clear: '#00843d', slow: '#ff9500', heavy: '#e0001b', queue: '#7a0014', edge: '#14171a' },
+  syn: { clear: '#3dffa0', slow: '#fff14a', heavy: '#ff3b4e', queue: '#a01030', edge: '#120726' },
+  snow: { clear: '#1f9d63', slow: '#ffb000', heavy: '#e8372c', queue: '#7a1020', edge: '#16324f' }
 };
-const cols = () => { const t = V.T(), c = COL[t.ui] || COL.std; return t.ui === 'std' && t.mode === 'dark' ? { ...c, edge: '#14171c' } : c; };
+const DARK_EDGE = { std: '#14171c', snow: '#14213a' };
+const cols = () => { const t = V.T(), c = COL[t.ui] || COL.std; return t.mode === 'dark' && DARK_EDGE[t.ui] ? { ...c, edge: DARK_EDGE[t.ui] } : c; };
 
 let on = false, want = false, key = '', gen = 0;
 let state = 'ok', pausedTill = 0, noAttrs = false;   // state: ok | key | busy | cap
@@ -126,5 +132,5 @@ function paintKey() {
   el.innerHTML = state !== 'ok' ? `<p>${NOTE[state]}</p>`
     : [['clear', 'Clear'], ['slow', 'Slow'], ['heavy', 'Heavy'], ['queue', 'Queues']].map(([k, l]) => `<span><i style="background:${c[k]}"></i>${l}</span>`).join('') + '<span><i class="shut"></i>Closed</span>';
 }
-window.viTraffic = { set, usage, CAP, state: () => state };
+window.viTraffic = { set, usage, CAP, COL, state: () => state };
 })();

@@ -29,9 +29,11 @@ The crosshair cursor and map sounds only appear in game styles. Places are tappa
 - **Place cards** with opening hours, distance, contact details, photos and food hygiene ratings where available.
 - **Routes** by car, bike or on foot, with up to three alternative routes in the preview.
 - **Speed cameras** for all of Great Britain and Ireland, including average speed zones, with an approach banner and beep.
+- **Lane guidance**: arrows under the next turn show which lane to be in, where OpenStreetMap has the lanes mapped.
+- **Live traffic** and routing around closed roads, both optional, with a free TomTom key pasted in Settings.
 - **3D buildings** everywhere, from Overture Maps.
 - **Blips**: drop your own saved markers. They're stored in the browser on that device.
-- **Map Details** chooses what's drawn on the map. **Settings** covers behaviour: camera alerts, alert sound, spoken directions and voice, speed limit sign, crosshair, sounds and an optional Google key.
+- **Map Details** chooses what's drawn on the map. **Settings** covers behaviour: camera alerts, alert sound, spoken directions and voice, speed limit sign, lane guidance, crosshair, sounds and the optional TomTom and Google keys.
 
 ## Controls
 | Action | PC | Phone |

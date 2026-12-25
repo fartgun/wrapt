@@ -24,6 +24,7 @@ body[data-ui=snow] :is(#navInstr,#tripEta,#speed b,#areaName,#legend h2,#dlg h2,
 body[data-ui=snow] #nav{background:var(--board);color:#fff;padding-top:20px;box-shadow:0 0 0 2px #fff,0 4px 14px rgba(20,50,80,.4)}
 body[data-ui=snow] #nav::before,body[data-ui=snow] #tripStart::before,body[data-ui=snow] .ps-main::before{content:'';position:absolute;left:-1px;right:-1px;top:-2px;height:18px;background:var(--snow) 0 0/96px 14px repeat-x;
   border-radius:var(--radius) var(--radius) 0 0;pointer-events:none}
+body[data-ui=snow] #navLanes{--lane:#ffd98a}
 body[data-ui=snow] #navArrow{background:#c81d35;border-radius:12px}
 body[data-ui=snow][data-mode=dark] #navArrow{background:#ffc04d}
 body[data-ui=snow][data-mode=dark] #navArrow svg path{fill:#16243d}
@@ -78,6 +79,7 @@ body[data-ui=syn] :is(.pill,.btn,#toast,#radarDist,#recentrePill,#endTrip,#tripS
 body[data-ui=syn] :is(#navInstr,#tripEta,#speed b,#areaName,#legend h2,#dlg h2,#dirPanel h2,#dirSum b,#scName,#camAlert b,.ps-main,#tripStart){font-weight:800;letter-spacing:0}
 body[data-ui=syn] #nav{background:linear-gradient(100deg,#170b30 55%,#4a1260);color:#fff}
 body[data-ui=syn][data-mode=light] #nav{background:linear-gradient(100deg,#2a1045 55%,#8a2f5e)}
+body[data-ui=syn] #navLanes{--lane:var(--accent)}
 body[data-ui=syn] #navArrow{background:var(--accent);border-radius:8px;box-shadow:0 0 14px var(--accent)}
 body[data-ui=syn] #navArrow svg path:not([stroke]){fill:var(--accentInk)}
 body[data-ui=syn] #navArrow svg :is(circle,path[stroke]){stroke:var(--accentInk)}

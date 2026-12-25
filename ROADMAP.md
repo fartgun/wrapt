@@ -18,6 +18,9 @@ Simulated drives and the smoke test pass; these depend on a real phone, car and 
 - Main roads choice (Rhuddlan to Prestatyn), quiet map, road bubbles and turn arrows
 - Battery: percent used and how warm the phone gets on a normal shift, compared with before
 - Phone on its side while driving
+- Lane arrows: Queensferry, or the A483 roundabouts in Chester (nothing shows around Rhyl and Rhuddlan, lanes aren't mapped there yet)
+- Live traffic with a real TomTom key: colours match the road, each direction on its own (left) side, queues easy to see on your own route
+- New styles (Winter, Night Drive, USA Roads, Germany): easy to read in daylight and at night, sounds and voices suit them
 - Saved places on a few Prestatyn businesses
 
 ## Tried, can't do
@@ -56,9 +59,9 @@ PC:
 - Android app for Griffin's own phone (full screen, in `android/`, built by GitHub Actions as a test release), which opens map links from other apps
 - Google place details: key made and working (pasted in Settings on each device, capped per day)
 - Navigation preferences (avoid tolls, motorways, ferries, unpaved roads, back lanes) and optional TomTom road closures
-- Lane guidance: a row of lane arrows under the turn card while driving, in every style (Settings switch, on by default). Lanes come from OpenStreetMap, so it only shows where they're mapped: good around Chester, Queensferry and Llandudno Junction, none yet in Rhyl, Rhuddlan, St Asaph, Bodelwyddan or Abergele. Says nothing when it can't be sure which lane is right. Needs a real drive check (Queensferry, or the A483 roundabouts in Chester).
-- Live traffic (optional, free TomTom key in Settings, Live Traffic in Map Details): slow, heavy, queuing and closed roads coloured per map style, each side of the road on its own, drawn over your route. Clear roads are green except while driving. Refreshes every 3 minutes, stops at 90,000 tiles a month per device (free tier is 200,000). Built from TomTom's docs with made-up traffic; needs a check with a real key.
-- Four new map styles: Winter and Night Drive (game styles, day/night with Auto), USA Roads and Germany (country styles with their own road signs, town signs and lettering). Need a real drive check in daylight and at night.
+- Lane guidance: a row of lane arrows under the turn card while driving, in every style (Settings switch, on by default). Lanes come from OpenStreetMap, so it only shows where they're mapped: good around Chester, Queensferry and Llandudno Junction, none yet in Rhyl, Rhuddlan, St Asaph, Bodelwyddan or Abergele. Says nothing when it can't be sure which lane is right.
+- Live traffic (optional, free TomTom key in Settings, Live Traffic in Map Details): slow, heavy, queuing and closed roads coloured per map style, each side of the road on its own, drawn over your route. Clear roads are green except while driving. Refreshes every 3 minutes, stops at 90,000 tiles a month per device (free tier is 200,000). Built from TomTom's docs with made-up traffic.
+- Four new map styles: Winter and Night Drive (game styles, day/night with Auto), USA Roads and Germany (country styles with their own road signs, town signs and lettering).
 - Stops: changing destination keeps your stops (X still clears them); right-click / long press with a route set offers Add stop here and Change destination. Fixed the stop search list (squashed distance text, see-through in GTA VI).
 - Losing signal: pressing START downloads the map and speed limits (with traffic lights) along the whole route. The app itself, the map engine and every map area you've seen are saved on the phone, so it opens and draws with no data. With no signal a "No signal" banner shows, reroutes wait instead of failing every few seconds, and happen the moment signal is back. Needs a real drive check (try airplane mode mid-route).
 - Possible mobile camera warnings (Settings, off by default): amber banner, single beep and spoken warning near GoSafe mobile camera van sites in Wales. Site list refreshed weekly and on the 1st by the cams workflow. Needs a real drive check (A548 Prestatyn Road, A547 Rhuddlan).

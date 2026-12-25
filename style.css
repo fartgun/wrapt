@@ -940,6 +940,9 @@ body.phone.preview #tripMeta{font-size:14px}
   body.phone.routing #recentrePill{left:62%;top:calc(12px + var(--safe-t))}
   body.phone.preview #fabs{top:calc(74px + var(--safe-t))!important;bottom:auto}
   body.phone.routing :is(#camAlert,#toast,#netBanner){left:calc(10px + min(23vw,200px))}
+  /* the turn panel is taller with lanes on it: speed limit beside the speed instead of above it, and smaller lane arrows */
+  body.phone.routing #hudRight{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"spd lim area"}
+  body.phone.routing #limit{align-self:center}
 }
 
 /* lane guidance (lanes.js): a row of road arrows under the turn card. Colours follow the card
@@ -957,7 +960,7 @@ body.hasLanes #navText{flex:1 1 0}
 #navLanes .ln.ok .on path{stroke:var(--lane,currentColor);stroke-width:4.6}
 #navLanes small{font:17px/1.15 var(--font);opacity:.9}
 body[data-ui=std] #navLanes small{font:500 15px/1.2 Inter,sans-serif}
-body[data-ui=uk] #navLanes path{stroke-linecap:butt;stroke-linejoin:miter}
+body:is([data-ui=uk],[data-ui=usa],[data-ui=ger]) #navLanes path{stroke-linecap:butt;stroke-linejoin:miter}
 body[data-ui=gta] #navLanes{--lane:var(--accent)}
 body[data-ui=gta] #navLanes small{font-size:21px;letter-spacing:.02em}
 body[data-ui=px] #navLanes{--lane:var(--accent)}
@@ -965,3 +968,4 @@ body[data-ui=px] #navLanes path{stroke-linecap:square;stroke-linejoin:miter;shap
 body[data-ui=px] #navLanes small{font-size:20px}
 body.phone.hasLanes #toast{top:calc(var(--nav-b,180px) + 20px)}
 body.phone.hasLanes #camAlert{top:calc(var(--nav-b,180px) + 14px)}
+@media (max-height:500px) and (orientation:landscape){#navLanes svg{width:32px;height:38px}#navLanes{padding-top:5px}body.hasLanes #nav{row-gap:6px}}
