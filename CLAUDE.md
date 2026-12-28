@@ -5,6 +5,7 @@ Live at https://fartgun.github.io/wrapt/ (GitHub Pages, deploys automatically on
 Owner: Griffin (Prestatyn, North Wales). Drives for Domino's, so phone navigation matters most.
 
 ## Product rules (don't break these)
+- **Before any UI or copy work, read the `no-slop` skill** (listed as `anthropic-skills:no-slop`).
 - **Phone = navigation.** Route preview first, then START for turn-by-turn. Travel mode (drive/cycle/walk) is picked in the preview only.
 - **PC = explorer only.** Routes can be previewed with times, never started. PC must not ask for location on load.
 - Style families, in this order: Standard (Auto/Light/Dark, Auto follows device dark mode), High Contrast, UK Roads, USA Roads, Germany, France, then GTA VI, Pixel Quest, Night Drive (Sunset/Night) and Winter (these four Auto/Day/Night, Auto follows sunrise/sunset), then Paper Atlas and Blueprint. Grouped as Standard / Countries / Games / Drawn; more of each will be added.
